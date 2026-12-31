@@ -7,7 +7,6 @@ A per-project deny list (<project>/secrets.deny, git-ignored) holds known values
 A failure inside the filter raises RedactionError: callers then drop the item instead of passing it through.
 """
 import fnmatch
-import hashlib
 import re
 from pathlib import Path
 
@@ -50,6 +49,7 @@ _RANDOM = re.compile(r"(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{40,}={0,2}")
 
 def secret_hash(value):
     """Deny-list line for a secret without storing it: `memcrumbs secret-add` writes this."""
+    import hashlib                                       # here: it takes some ms, and few lists hold hashes
     return "sha256:%d:%s" % (len(value), hashlib.sha256(value.encode("utf-8")).hexdigest())
 
 
@@ -130,6 +130,8 @@ class Redactor:
         self.deny.sort(key=len, reverse=True)
 
     def _unhash(self, text):
+        import hashlib
+
         def sub(m):
             t = m.group(0)
             for cut in (t, t.rstrip(".:")):              # a secret followed by "." or ":" at a sentence end

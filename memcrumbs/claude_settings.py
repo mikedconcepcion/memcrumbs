@@ -17,12 +17,12 @@ from memcrumbs import jsonedit
 from memcrumbs.jsonedit import JsonEditError
 from memcrumbs.util import newline_of, read_text
 
-READ_ONLY = ("find", "page", "outline", "sym", "status", "about", "fact")   # never log/decision/incident/verify/plan
+READ_ONLY = ("find", "page", "outline", "sym", "status", "about", "fact", "guide")   # never log/decision/incident/verify/plan
 SHELLS = ("Bash", "PowerShell")                              # Claude Code on Windows runs commands via PowerShell
 OWNER = (("review", "--approve"), ("quarantine", "--lift"), ("suggest", "apply"), ("suggest", "undo"),
          ("plan", "--approve"), ("init", "--remove"), ("schedule", "add"), ("schedule", "remove"),
-         ("reference", "set"), ("reference", "reflect"))
-# the owner's decisions above: Claude Code asks before each
+         ("reference", "set"), ("reference", "reflect"), ("plugins", "--allow"))
+# the owner's decisions: Claude Code asks before each. One list to read, the extras' commands included
 
 
 def hook_command(project):
@@ -50,6 +50,8 @@ def decision(args):
     c = getattr(args, "cmd", None)
     if c in ("review", "plan") and getattr(args, "approve", None):
         return c, "--approve"
+    if c == "plugins" and getattr(args, "allow", None):
+        return "plugins", "--allow"
     if c == "quarantine" and getattr(args, "lift", False):
         return "quarantine", "--lift"
     if c == "suggest" and getattr(args, "action", None) in ("apply", "undo"):
@@ -223,3 +225,14 @@ def canonical_remove_hook(text, data):
                 del data["hooks"]
         return (json.dumps(data, indent=2, ensure_ascii=ascii_) + body[len(canon):]).replace("\n", nl)
     return None
+
+
+def owner_gate(project, args):
+    """Inside Claude Code, the owner's decisions run only in the form memcrumbs' ask rules name: then Claude Code
+    asks the owner before the command runs, in every permission mode. Other agent hosts are unchanged."""
+    cmd = decision(args)
+    if cmd and in_claude_code():
+        why = owner_form(project, cmd)
+        if why:
+            raise SystemExit("memcrumbs: this is the owner's decision: %s; or the owner runs it in their own "
+                             "terminal" % why)

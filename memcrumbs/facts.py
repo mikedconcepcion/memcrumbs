@@ -12,11 +12,11 @@ every time, so it cannot go stale:
 page prints the current value in `page`; `check` flags a page (or a `memory` note) that states a registered
 subject with another value in the present tense."""
 import re
-from dataclasses import dataclass, field
-from pathlib import Path
 
 from memcrumbs import freshness, markdown
-from memcrumbs.util import read_text, split_lines
+from memcrumbs.doc import Doc, split_ident
+from memcrumbs.record import record
+from memcrumbs.util import posix, read_text, split_lines, stamp, walk_stat
 
 PAGE = "facts"
 TOKEN = re.compile(r"\{\{\s*fact:([\w.-]+)\s*\}\}")
@@ -27,11 +27,11 @@ RECORDS = ("journal", "incidents", "decisions")         # dated records state th
 NEAR = 48                                               # a value must follow the subject within this many characters
 
 
-@dataclass
+@record
 class Fact:
     key: str
     value: str
-    about: list = field(default_factory=list)
+    about: list = []
     source: str = ""
     verified: str = ""
     line: int = 0
@@ -83,7 +83,6 @@ def _bound(project, spec):
 
 def bind_stamp(project):
     """The bound files' stamps, so the registry page is re-indexed when one of them changes."""
-    from memcrumbs.util import stamp
     parts = []
     for spec in (project.cfg.get("facts", {}).get("bind") or {}).values():
         for p in freshness.source_paths(project, [spec.get("from", "")]):
@@ -193,7 +192,6 @@ def checked_files(project):
     reg = page_path(project)
     files = [p for p in project.wiki_pages() if p != reg
              and not set(RECORDS) & set(p.relative_to(project.wiki).parts)]
-    from memcrumbs.util import walk_stat
     for spec in project.cfg.get("docs", []):
         if spec.get("kind") == "memory":
             files += [p for p, _, _ in walk_stat(project.path(spec["root"]), spec.get("include", ["**/*.md"]),
@@ -226,8 +224,6 @@ def lint(project):
 
 def docs(project, path):
     """`fact` docs for the index: one per key, at its table line, so `find` can answer "what is the current X"."""
-    from memcrumbs.sources import Doc, split_ident
-    from memcrumbs.util import posix
     red, out = project.redact, []
     for f in load(project):
         title = "%s · %s" % (f.key, " · ".join(f.about)) if f.about else f.key

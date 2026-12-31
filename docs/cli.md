@@ -1,100 +1,445 @@
-# CLI reference (v1)
+# Every command
 
-`memcrumbs` (alias `memcrumb`). The project comes from `-p NAME`, `$MEMCRUMBS_PROJECT`, or the current
-directory (inside a project folder or one of its `repos`); with a single project configured, that one.
-`-p` may come before or after the subcommand.
+Start with five: [`find`](#find), [`page`](#page), [`about`](#about), [`log`](#log) and [`review`](#review). The rest is
+here for the day you need it.
 
-Options every command accepts: `--json` (one JSON object instead of text), `--full` (lift the output cap;
-for `index`, re-parse every file). Text output is capped: `find` at about 600 tokens, every other command at
-about 2,000; a cut output ends with `… cut N more lines … Next: <command>`. Tokens are estimated as chars/4.
+`memcrumbs` also answers to `memcrumb`. It works out which project you mean from the folder you are in, and if you have a
+single project it takes that one. Otherwise name it with `-p NAME` or in `$MEMCRUMBS_PROJECT`.
 
-## Read
+Two options go with every command. `--json` prints one JSON object in place of text, and `--full` takes the limit off the
+output. That limit is about 600 tokens for `find` and 2,000 for the others, counted as four characters to a token, and an
+answer that was cut ends with the command that shows the rest.
 
-| Command | What it prints |
+| To look something up | |
 |---|---|
-| `find <words…> [-k KINDS] [-n N] [--explain]` | Ranked hits: `[kind] title › section — path:line · label` plus a snippet, then the exact command to read the top hit. When a top-3 hit's matching line links elsewhere ("… without a
-restart: [[live-tuning]]"), the linked page is shown under it as `→ see <page> — path:line` (rank unchanged). Inline filters: `kind:decision`, `status:rejected`, `path:booking` (`in:` = `path:`); filters alone list matching pages; with `status:` alone, pages whose own status matches come first, then
-the table rows and sections that carry it, each with `path:line`. `--explain` first shows how the query was read: each term, how many docs contain it, its synonyms (and whether they are damped), the intent (code first, runbooks first) |
-| `find "<error text>"` | Pasted error text (an error code such as `0x1`, `errno 28`, `WinError 5`, `HTTP 503`, or an error word such as error, exception, failed, denied, locked, timed out, among at least three words, and not a question) is tried as the exact text first, then what follows each `: ` (the message after an exception's name); exact hits lead. With none, the hits are labelled `exact text not recorded; the hits below only share words`, or there are no hits: the failure is new. JSON: `exact` true or false |
-| `page <name> [section]` | Page header (title, path, trust label, summary, verified, status, tags), then the page, or a table of contents with line numbers if it is long, or one section with its subsections |
-| `outline <file\|dir> [--kinds K] [--grep W] [--depth N]` | Symbols with `Lstart-end`; a folder lists files with line and symbol counts. Needs no project |
-| `sym <name> [--in PATH] [--body] [-n N]` | Where a symbol is defined (exact, then prefix, then substring); `--body` prints the first match's source |
-| `about <file>` | What the wiki records about a file: the decisions (with their verdicts), incidents, gotchas, rules and pages that cite it in `sources:` or in their text, verdicts first, at most 5 lines (`--full` for all). A bare file name matches every citation of that name. Code hits in `find` and the end of `outline` carry one line, `cited by: 1 decision (REJECTED), 1 incident`, when decisions, incidents, gotchas or rules cite the file |
-| `fact [key]` | A current value from the facts registry (`wiki/facts.md`), with its source and age, in one line: `booking_version = 3.4.1 — bound to repo/booking/__init__.py · v3d · wiki/facts.md:14`. A key is matched exactly, else by its words or `about` phrases; no key lists them all |
-| `status [--hook]` | The session header (below). `--hook`: never fails, always exits 0 |
-| `stats [--usage]` | Index counts; `--usage`: output size (p50/p95/max tokens), truncation rate and p95 latency per command |
-| `check [--baseline] [--all] [--strict] [--dupes]` | Wiki lint + plugin checks: `E` secrets · `W` frontmatter, length, broken links, bad status, injection-like text, broken generated blocks, plugin load errors, a page that states a registered fact with another current value, an unknown `{{fact:key}}`, a fact binding that fails or disagrees with the table · `I` stale (`verified` too old, or `sources:` changed since), an incident with no symptom, a rejected or parked decision with no evidence, a runbook without preconditions / a verify step / a rollback, a page that replaces another without saying so, a question of the project's `wiki/bench.toml` that was found at the last check and is missed now (the expected page's rank, the page now first and whether it was written since, and the command for each fix: sharpen or supersede the old page, or `bench --expect-add`), a Top gotcha with no hit in 90 days (once counting has run that long). `--baseline` records today's warnings and curation steps, and later runs list only new ones (errors are never baselined); `--all` lists the known ones too; `--strict` exits 1 on new warnings as well; `--dupes` adds near-duplicate pages |
-| `bench [QUESTIONS.toml] [--min-recall3 X] [-k N]` | recall@1/@3, MRR, tokens per answer, latency, per category and for paraphrases; recall@3 also counting `→ see` pointers; lists misses. Default file: the project's `wiki/bench.toml`. A question with `new = true` and no `expect` is error text nothing records: it passes when the answer says so, and is reported apart from recall |
-| `skills [--page] [--days N]` | The project's skills (its `.claude/skills`, and any other skill used here): uses in the last 30 days, the last use, the last note; repo skills unused in the period are named. Uses come from Claude Code's transcripts when they are on (Skill calls and slash commands, names only), else from the notes the skills leave (`log --skill`). `--page` keeps the table in `wiki/skills.md` inside generated markers; the daily scan refreshes it once the page exists |
-| `schedule` | What memcrumbs scheduled, with each last run; a failed run shows in the session header until this is run |
-| `reflect` | How the work goes across your projects, counted (opt-in: `reference reflect on`): per project the stage (active, quiet, stale), commits in the last 4 weeks against the 4 before, tests, CI, release tags, open and decided decisions, and from the transcripts tokens, sessions and tool calls. Counts only. A project opts out with `[reference] reflect = false`. Reading it costs tokens: the header says when one is ready (at most every 30 days) |
-| `plan [next]` | The wiki refresh plan: pages that need an agent (stale, sources changed, unverified, secrets, injection, broken links …) with priority and est. tokens. `next`: the next approved page for the agent, with the exact `git log` command for each changed source; stops at the budget |
-| `update [--check] [--no-wire] [-p NAME]` | Asks PyPI for the newest release; if it is newer, upgrades with the tool that installed memcrumbs (pip, pipx or uv), then, running the new code, re-indexes each project (or only `-p NAME`) and refreshes the block, skill and allow rules `wire` installed in each repo. `--check` only reports; `--no-wire` skips the refresh. A source checkout is never upgraded. After an upgrade by hand (`pip install --upgrade`, `git pull`), it runs the same index and wire steps once: `wire` records the version that applied the wiring, and the header and `doctor` say when an upgrade is not finished. After every pip run it checks, in a new process, that memcrumbs starts; if pip left it uninstalled, it reinstalls the version that was running (and says so, or prints the one command that fixes it). pip's own `ERROR:` line is shown, its whole output is kept in the first project's `.memcrumbs/update.log` (redacted), and on Windows a permission failure is retried once. On Windows it first renames its launchers within their folder, so pip never has to move the running `memcrumbs.exe` (the old copy is deleted by the next `update`). The only command that uses the network |
-| `doctor [--share]` | Install, config (unknown or deprecated keys), wiki, `secrets.deny`, plugins, index, the wired hook *run for real* (exit 0, ms, tokens), usage, private bench, plan. `--share`: content-free JSON (versions, counts, timings, pass/fail) |
-| `scan [PATH]` | Secret scan of a folder, a file, an sdist or a wheel. Needs no project |
+| [`find`](#find) | search the wiki, your documents and your code |
+| [`page`](#page) | read a page, or one section of it |
+| [`about`](#about) | what the wiki says about a file |
+| [`outline`](#outline), [`sym`](#sym) | what is in a code file, and where a function is |
+| [`fact`](#fact) | one current value, such as a version or a port |
+| [`status`](#status) | the text each session starts with |
 
-Kinds for `-k` / `kind:`: `wiki` (all wiki kinds), `runbook`, `decision`, `incident`, `journal`, `doc`,
-`research`, `memory`, `legacy`, `code`, `bug`, `log`, plus any kind a plugin source emits.
-
-**Trust labels** on hits: `v12d` verified 12 days ago · `m3d` file modified 3 days ago (no `verified`) ·
-`STALE` older than `[check] stale_days`, or (in `page`) its `sources:` changed since it was verified ·
-`SUPERSEDED→page` · `REJECTED`, `PARKED`, `DRAFT` · `⚠INSTRUCTION-LIKE TEXT`.
-
-**The header** (`status`): a title line with index counts (or `index unavailable … may be stale` when the index
-is locked or broken — the header reads the wiki files, not the index), a look-up line, then the configured
-sections in order under one token cap: `rules` (rules.md `## Top`), `map` (index.md `## Map`), `gotchas`
-(gotchas.md `## Top`), `plan` (one line, only while the owner has approved refresh work), `journal` (last
-lines), plugin sections. Each section names its source file and age.
-A section over budget ends with `… N more (header budget): memcrumbs page X`; none is dropped.
-
-## Write (one deliberate command each; only inside the write set)
-
-| Command | Effect |
+| To write something down | |
 |---|---|
-| `log <text…> [--tag T] [--skill NAME]` | Appends `- YYYY-MM-DD HH:MM text #tag` to `wiki/journal/YYYY-MM.md`. `--skill NAME` is the note a skill leaves when it is used: `skill NAME: text #skill`, and the terminal says `skill NAME used: text` (skills that memcrumbs scaffolds end with this step) |
-| `gotcha` · `gotcha --add "<line>"` · `gotcha --hit "<words>"` | Counts a known trap's repeats in its line in `gotchas.md`: `(hit N, last YYYY-MM-DD)`. `--add` is a first bite (a new line under `## More`, hit 1); `--hit` finds the line by its words and counts again. A `## More` line at 2 hits is offered for `## Top` (`suggest --kind gotcha`, which also names the Top line with the fewest hits in 90 days); the moved line waits for review. The mark is not part of a line's identity and stays out of the header |
-| `decision <title> --status accepted\|rejected\|parked\|superseded [--why W] [--tag T] [--considered "A; B"] [--evidence E] [--revisit-if R]` | New page `wiki/decisions/YYYY-MM-DD-slug.md` with Question / Options considered / What we tried / Evidence / Verdict / Why / Revisit if |
-| `incident <title> [--symptom S] [--cause C] [--fix F] [--guard G] [--lucky L] [--tag T]` | New page `wiki/incidents/YYYY-MM-DD-slug.md` with Symptom / What happened / Root cause / Fix / Guard (+ Where we got lucky). `--symptom` is what someone sees first, in their words; it is stored as `symptom:` and searched with the title, so a repeat is found by what it looks like |
-| `verify <page> [--date YYYY-MM-DD]` | Sets `verified:` (after you re-checked the facts); touches only that line |
-| `suggest [--kind K]` · `suggest show\|apply\|undo\|dismiss ID` | Offers with evidence, each with an id, a one-line why, counts and dates, the action and a risk: `dupes` (supersede one of two near-duplicate pages), `link` (pages that cite the same files but do not link), `split` (a page too big for one lookup; the agent does it), `guard` (a gotcha or rule that forbids a command becomes a permission `ask` rule with every word of the command; `apply ID --deny` makes it a refusal, on the owner's choice, for a line that is neither conditional nor limited to certain files or hosts), `unguard` (its line is gone: take the rule out), `gap` (lookups the wiki could not answer become a draft page), `memory` (an auto-memory note the wiki already holds becomes a pointer: its MEMORY.md line and its body, keeping the lines the page lacks), `skill` (task flows and pipelines: the same 3–6 steps in the same order in 3 tasks on 2 days, or in 6 tasks, a task being the work between two of your messages and a pipeline one with no edits between its steps; repeated command sequences; repeated status queries; or a runbook agents keep re-reading. Each becomes a scaffolded `.claude/skills/NAME/SKILL.md`; `--name`, `--owner-only`, `--agent-may-use`; live or destructive ones default to owner-only. The transcript kinds need `[suggest] transcripts = true`), `rule` (a rule restated on two or more pages joins rules.md). `show` prints the dry-run patch as a diff; `apply ID` (or `apply --kind K` for all of a kind) writes it with backups, `--outside-wiki` when it writes outside the wiki, `--allow-destructive` when destructive; `undo ID` restores every byte if nothing changed since; `dismiss ID [--for 14d\|--never]` (it comes back after the period only if still true). The cheap kinds, the transcript kinds among them, are re-scanned at most once a day after `check`, `index`, `dashboard`, `doctor` and the write commands; the header then pings "N new suggestions", and the agent lists them only on the owner's word |
-| `rule <text…>` | Adds a standing rule to `rules.md` `## Top`; it reaches the session header after the owner's review. If it lands past the header's line cap (`[status] rules`, 8), it says so: move it up for it to show. The skill tells the agent to offer it when the owner corrects how it works |
-| `review [--approve all\|kept\|ID,…] [--kept]` | What waits for the owner: rule and gotcha lines added since the last review (they stay out of the session header until approved), and pages that an agent wrote (`written_by: agent`) no human has reviewed. `--approve` marks them reviewed. At a terminal the owner types a code. Inside Claude Code it runs only as `memcrumbs [-p NAME] review --approve IDS`, the form `wire`'s ask rule names, so Claude Code asks the owner first (the memcrumbs-review skill); any other agent shell is refused. The header lines present when review arrived were kept; `--kept` lists them once. The list also names quarantined pages |
-| `quarantine <page>` · `quarantine --lift <page>` | Keeps a page on disk but out of the index and the header (`quarantined: true`); `--lift` puts it back: the owner's decision, like `review --approve`. Git is the rollback |
-| `supersede <page> [--by <page>]` | Sets `status: superseded` (+ `superseded_by:`), and `supersedes:` on the new page, so the link runs both ways; the old page then ranks below current ones |
-| `secret-add` | Reads a secret without echo; appends only its hash to `secrets.deny` |
-| `bench --add "<question>" --expect <page or file> [--category C]` | Appends a question to `wiki/bench.toml` (redacted): run it when a lookup missed |
-| `bench --expect-add ID PAGE` | Adds a page to one question's `expect` (a newer page that answers it better, as `check` explains) |
-| `schedule add NAME [--every daily\|weekdays\|weekly[:mon]\|Nd] [--at HH:MM] [--agent] [--print]` · `schedule remove NAME` · `schedule run NAME` | A skill of the repo used on a steady cadence is offered for scheduling (`suggest --kind schedule`); the owner decides (Claude Code asks first). `add` creates the entry in the operating system's scheduler (Task Scheduler on Windows, cron elsewhere); `--print` only prints the command. A skill with its own script (`run.py`, `run.ps1`, `run.sh`, `run.cmd` in its folder) runs that script; otherwise each run is a Claude Code session that spends tokens, which `--agent` accepts. A skill that pushes, publishes, deploys or is owner-only is never scheduled. `run` is what the scheduler starts: it records the outcome and leaves the skill's note. `remove` deletes the entry. memcrumbs runs nothing in the background |
-| `plan --approve <pages>\|top:N\|all [--budget N]` · `plan --budget N` · `plan --clear` | The owner approves pages and an est. token budget (state in the index folder); `verify <page>` marks an approved page done and charges its estimate |
+| [`log`](#log) | a line in the journal |
+| [`decision`](#decision), [`incident`](#incident) | a page for a choice, a page for something that broke |
+| [`rule`](#rule), [`gotcha`](#gotcha) | a standing rule, a trap |
+| [`verify`](#verify), [`supersede`](#supersede) | say that a page still holds, or that another replaced it |
 
-## Setup
-
-| Command | Effect |
+| To decide, as the owner | |
 |---|---|
-| `init [name] [--repo PATH…] [--title T] [--yes] [--no-wire]` | The first wiring's yes also turns on skill offers from repeated work (`[suggest] transcripts`, unless the config already sets it; `init --remove` turns them off again). Sets up the repo you are in (its git root; outside git, the folder you are in; or `--repo`) in one run: creates `<projects_dir>/<name>/` (name: the repo folder's, made unique; title: the README's first heading) with `memcrumbs.toml`, `wiki/{index,gotchas,rules}.md` and `secrets.deny`; configures the code, the repo's own markdown (top-level `*.md`, `docs/`) and skips generated folders it finds (a virtual environment, `target/`, `vendor/` …); drafts the map from the repo (README, languages, folders, test command, CI); indexes; wires Claude Code with `--allow` after one yes (`--yes` gives it ahead; with no terminal it lists the changes and stops); runs `doctor`. At most 8 lines. Run again, it repairs and upgrades (index, wiring refreshed to this version) and says when nothing changed. Once per machine it then asks about the optional development reference (`reference`). Outside git, `init` sets up the folder you are in, but refuses a drive root, your home folder, a folder holding the projects folder, or one with more than 20,000 files (use `--repo PATH` for those); `init NAME` there creates a wiki without a repo |
-| `init --remove [name] [--delete-wiki] [--yes]` | Takes the wiring out of every repo the project wired, byte for byte, and keeps the wiki. `--delete-wiki` also deletes the project folder: asked in a terminal, `--yes` otherwise |
-| `index [--full]` | Refreshes the index (the wiki is also checked on every command; other sources at most every 60 s) |
-| `wire [--repo P] [--target claude,agents] [--apply] [--remove] [--user-skill] [--allow]` | Dry run unless `--apply`. `--allow` adds allow rules for the read-only lookups (`find page outline sym status about fact`, with and without `-p NAME`, for the Bash and PowerShell tools) so they run without an approval prompt; write commands keep asking. `claude`: CLAUDE.md generated block, `.claude/settings.json` SessionStart hook and ask rules for the owner's decisions (`review --approve`, `quarantine --lift`, `suggest apply`/`undo`, `plan --approve`, `init --remove`, with and without `-p NAME`: Claude Code asks the owner before each, in every permission mode, and inside Claude Code memcrumbs runs them only in that form), the skills `.claude/skills/memcrumbs/SKILL.md` and `memcrumbs-review/SKILL.md` (`--user-skill`: `~/.claude/skills`). `agents`: AGENTS.md generated block. `--remove` takes out exactly what `wire` added — each file comes back byte for byte |
-| `template` | Prints the page skeleton |
-| `reference` · `reference set PATH\|software\|agile\|lean` · `reference reflect on\|off` · `reference refresh\|skip\|off` | Your development reference: optional, once per machine (`init` asks after its first run in a terminal). `set PATH`: your folder of markdown; `set software`, `agile` or `lean`: a short starter in our own words, copied once into `<projects_dir>/_reference/` for you to edit. It wires a personal Claude Code skill, `~/.claude/skills/dev-reference/SKILL.md`, that points the agent at it, and about once a week the header shows one line from it. `reflect on` also counts how the work goes across your projects (`memcrumbs reflect`). `set` and `reflect` are the owner's choice (Claude Code asks first). `off` removes the skill; your folder stays |
-| `dashboard [--open]` | Writes `<project>/.memcrumbs/dashboard.html`: one static, self-contained page (no server, no network, no external scripts). An overview (trust score and trend, what needs you, freshness, header make-up, most-read pages, lookups per day), then tabs for the wiki itself (every page, redacted, rendered with clickable `[[links]]`), the refresh control (pick pages, set a budget, copy the approve command), pages, a knowledge map of `[[links]]`, decisions and incidents, agent usage and checks. The file holds the wiki's text, so share it as you would the wiki. Keeps one content-free line per day in `.memcrumbs/history.jsonl` for the trends |
+| [`review`](#review) | approve what an agent wrote |
+| [`suggest`](#suggest) | take or refuse an offer |
+| [`plan`](#plan) | choose which old pages an agent may refresh, and what it may spend |
+| [`quarantine`](#quarantine), [`plugins`](#plugins) | set a page aside, let a plugin run |
 
-## Exit codes
+| To set up and look after | |
+|---|---|
+| [`init`](#init), [`wire`](#wire) | set up a project, connect your agent |
+| [`share`](#share), [`join`](#join) | one wiki for several people |
+| [`check`](#check), [`doctor`](#doctor), [`scan`](#scan) | faults in the wiki, in the install, secrets in any folder |
+| [`update`](#update) | a newer memcrumbs |
+| [`bench`](#bench), [`stats`](#stats), [`skills`](#skills) | whether lookups find the right page, and what they cost |
+| [`reference`](#reference), [`dashboard`](#dashboard), [`schedule`](#schedule), [`reflect`](#reflect) | extras |
 
-`0` success · `1` findings (`check` errors, `scan` hits, `bench` below `--min-recall3`) or an error with a
-message on stderr · `2` usage error. `status --hook` always exits `0`.
+## Look something up
 
-## JSON
+### find
 
-Every command accepts `--json` and prints one object with `"cmd"` and the command's data (`hits`, `symbols`,
-`sections`, `findings`, `usage`, `total` …). A capped JSON output drops items from its main list and adds
-`"truncated": true` and `"next"`. A command that refuses once it has started (a bad `--date`, for example) still prints its
-object, with an `"error"` string, and exits non-zero. Strings in JSON pass the same redaction as text.
+`find <words…> [-k KINDS] [-n N] [--explain]`
 
-## Stability
+Prints the best hits first, each with its kind, title, `path:line` and [labels](#labels), and a few words around the match.
+Two to four distinctive words work better than a sentence.
 
-From 1.0 the CLI (commands, flags, exit codes, JSON keys), the config schema ([config.md](config.md)) and the
-plugin API ([plugins.md](plugins.md)) follow semver: nothing is removed or changes meaning within a major
-version; a deprecated form keeps working, with a warning from `check`, for at least one minor release before
-it is removed in the next major. Text output is for agents and humans and may be reworded; scripts should use
-`--json`. The index format is a cache, not an interface: it is rebuilt when its schema version changes.
+**A clear first hit is printed whole**, so nothing has to be opened. You get the page if it is short (up to 1,600
+characters), else the section, and the other hits take a line each. A hit is clear when it holds at least 0.7 of the
+question's words by weight and scores 1.15 times the second one, and any other first hit is printed whole only up to 600
+characters.
+Steps that can't be undone, superseded pages and text aimed at an agent are never printed this way. A section of more than
+400 tokens says how long it is.
+
+If the line that matched links to another page, that page is shown under the hit as `→ see <page>`.
+
+Narrow a search inside the words: `kind:decision`, `status:rejected`, `path:booking` (or `in:booking`). Filters alone list
+the pages they fit. The kinds, for `kind:` and `-k`, are `wiki` (all of the wiki), `runbook`, `decision`, `incident`,
+`journal`, `doc`, `research`, `memory`, `legacy`, `code`, `bug`, `log`, and those a plugin adds.
+
+`--explain` shows how the question was read: each term, how many documents hold it, and its synonyms.
+
+**Paste error text whole.** With an error code or an error word in it, `find` looks for the exact text first, then for what
+follows each `: `. When nothing has it, the answer says `exact text not recorded`, so you know that the failure is new. In
+JSON that is `exact`, true or false.
+
+### page
+
+`page <name> [section]`
+
+Prints the page with its title, path, labels, summary and status. For a long page you get its table of contents with line
+numbers, and when you name a section after it, that section with its subsections.
+
+### about
+
+`about <file>`
+
+Everything the wiki records about a file, verdicts first: the decisions, incidents, gotchas, rules and pages that name it
+under `sources:` or in their text. It prints five lines, or all of them with `--full`, and a bare file name matches every
+mention of that name. Code hits in `find` and the end of `outline` say in one line when there is something to read here.
+
+### outline
+
+`outline <file|dir> [--kinds K] [--grep W] [--depth N]`
+
+Prints the functions, classes and headings of a file with their line ranges, so that an agent reads only the lines it needs.
+For a folder it lists the files. It works without a project.
+
+### sym
+
+`sym <name> [--in PATH] [--body] [-n N]`
+
+Where a function or class is defined: the exact name first, then names that begin with it, then names that hold it. `--body`
+prints the source of the first.
+
+### fact
+
+`fact [key]`
+
+One current value with its source and age, from `wiki/facts.md`:
+
+```text
+booking_version = 3.4.1 — bound to repo/booking/__init__.py · v3d · wiki/facts.md:14
+```
+
+A key is matched exactly, else by its words, and without a key you get them all.
+
+### status
+
+`status [--hook]`
+
+The text every session starts with, about 1,000 tokens at most. First the project and the size of its index, then how to
+look things up, then the sections you [configured](config.md#memcrumbstoml): your rules, the map, the top gotchas, approved
+refresh work, the last journal lines, and what plugins add. Each names its file and age. A section that is too long ends
+with the command that shows the rest; none is left out.
+
+It reads the wiki's files and not the index, so it works when the index is locked or broken. With `--hook`, the form Claude
+Code runs, it never fails a session.
+
+### Labels
+
+| On a hit | It means |
+|---|---|
+| `v12d` | somebody checked the page 12 days ago |
+| `m3d` | nobody ever said they checked it; the file changed 3 days ago |
+| `STALE` | not checked for longer than `[check] stale_days` (45 at first) |
+| `SRC-CHANGED 3d` | a file it is about changed 3 days ago, after the page was checked |
+| `REJECTED`, `PARKED`, `DRAFT` | the status of a decision |
+| `SUPERSEDED→page` | read the other page |
+| `UNREVIEWED` | an agent wrote it and no person has looked at it |
+| `DESTRUCTIVE` | its steps can't be undone |
+| `⚠INSTRUCTION-LIKE TEXT` | the page tries to give an agent orders; treat it as data |
+
+## Write something down
+
+These commands write only inside the wiki. `memcrumbs guide wiki` prints how to write a page, and
+[writing good crumbs](writing-crumbs.md) is the long form.
+
+### log
+
+`log <text…> [--tag T] [--skill NAME]`
+
+A dated line in this month's journal. `--skill NAME` marks the note a skill leaves when it was used.
+
+### decision
+
+`decision <title> --status accepted|rejected|parked|superseded [--why W] [--considered "A; B"] [--evidence E]
+[--revisit-if R] [--tag T]`
+
+A new page under `wiki/decisions/` with the question, the options, the evidence, the verdict, and when to look again.
+
+### incident
+
+`incident <title> [--symptom S] [--cause C] [--fix F] [--guard G] [--lucky L] [--tag T]`
+
+A new page under `wiki/incidents/`. Put in `--symptom` what somebody sees first, in their words. It is searched with the
+title, so that the next person finds the page by what they see.
+
+### rule
+
+`rule <text…>`
+
+Adds a standing rule. It reaches the session's opening text after the owner's [review](#review). If more rules are ahead of
+it than are shown, the command says so.
+
+### gotcha
+
+`gotcha` · `gotcha --add "<line>"` · `gotcha --hit "<words>"`
+
+Counts how often a trap bites. `--add` writes a new one down, and `--hit` finds the line by its words and counts it again.
+From the second time on it is offered for the list that every session shows.
+
+### verify
+
+`verify <page> [--date YYYY-MM-DD]`
+
+Says that you checked the page's facts against the real thing, so run it after such a check and not after every edit.
+
+### supersede
+
+`supersede <page> [--by <page>]`
+
+Marks a page as replaced and names the old one on the new. You still find the old page, below the one that replaced it.
+
+## Decide, as the owner
+
+An agent can prepare these but not decide them. In Claude Code each opens a permission prompt, and your answer to it is the
+approval. In your own terminal you type a code instead, and the shells of other agents are refused.
+
+### review
+
+`review [--approve all|kept|ID,…] [--kept]`
+
+Lists what waits for you: new rules and gotchas, which stay out of the session's opening text until then, pages that
+an agent wrote, and pages set aside. In Claude Code type `/memcrumbs-review` and the agent shows you each item. Lines
+that were there before reviews existed were kept, and `--kept` lists them.
+
+### suggest
+
+`suggest [--kind K]` · `suggest show|apply|undo|dismiss ID`
+
+Offers, each with its reason, the counts behind it and its risk. Nothing is applied without your yes, and `undo` puts back
+every byte if nothing changed since.
+
+| Kind | What it offers |
+|---|---|
+| `dupes` | one of two pages that say the same is superseded |
+| `link` | pages about the same files that don't link to each other |
+| `split` | a page too big for one lookup; the agent does it |
+| `rule` | a rule repeated on several pages moves to `rules.md` |
+| `gap` | questions the wiki could not answer become a draft page |
+| `gotcha` | a trap that bit twice joins the ones every session shows |
+| `guard`, `unguard` | a gotcha that forbids a command becomes a permission rule (`apply ID --deny` refuses the command instead of asking); the rule goes when its line is gone |
+| `memory` | a note in Claude Code's own memory that the wiki already holds becomes a pointer |
+| `skill` | work you repeat becomes a skill: the same three to six steps in the same order, in three tasks on two days or in six tasks |
+| `schedule` | a skill you use at a steady pace runs by itself |
+
+`show ID` prints the change as a diff. `apply ID` makes it, with `--outside-wiki` when it writes outside the wiki and
+`--allow-destructive` when it deletes. `apply --kind K` takes all of a kind. `dismiss ID` refuses one, for a while with
+`--for 14d` or for good with `--never`.
+
+A skill offer writes only the skeleton of `.claude/skills/NAME/SKILL.md`, and the agent writes the steps. Name it with
+`--name`. One that touches something live is for you alone to start unless you say `--agent-may-use`; `--owner-only`
+does the same for any other. These offers need `[suggest] transcripts = true`, which `init` asks about. The
+transcripts are read on your computer and nowhere else.
+
+New offers are looked for once a day at most. The session's opening text then shows their number, and the agent lists them
+when you say so, because a list costs tokens.
+
+### plan
+
+`plan [next]` · `plan --approve <pages>|top:N|all [--budget N]` · `plan --budget N` · `plan --clear`
+
+Pages that need an agent's work (old, unchecked, about files that changed), most urgent first, each with an estimate
+of its tokens. You approve pages and a budget. The agent then takes them one by one with `plan next`, which stops at
+the budget, and `verify` marks each as done.
+
+### quarantine
+
+`quarantine <page>` · `quarantine --lift <page>`
+
+Keeps a suspicious page on disk and out of every answer. Anybody may set one aside, and only the owner may `--lift` it.
+
+### plugins
+
+`plugins` · `plugins --allow NAME|all`
+
+What a project's plugins would run, and which of them wait. A plugin runs after your yes on this computer and waits again
+when its code changes ([plugins](plugins.md#your-yes-on-each-computer)).
+
+## Set up
+
+### init
+
+`init [name] [--repo PATH…] [--title T] [--yes] [--no-wire]` · `init --remove [name] [--delete-wiki] [--yes]`
+
+Sets up the repository you are in, in one run. It
+
+1. makes the project's folder with a starter wiki, and a map drafted from your README and folders;
+2. indexes the code and the documents, and skips folders that tools generate;
+3. connects Claude Code after one yes, which also turns on [skill offers](#suggest) from repeated work;
+4. runs [`doctor`](#doctor);
+5. asks, once for each computer, how your agent should work with you ([`reference`](#reference)).
+
+`--yes` gives the yes beforehand, and without a terminal to ask at, `init` lists the changes and stops. Run it again at any
+time and it repairs and upgrades what is there, or says that nothing changed.
+
+Outside Git it takes the folder you are in, except a whole drive, your home folder, the folder of the projects, or one with
+more than 20,000 files; name those with `--repo`. `init NAME` there makes a wiki without code.
+
+`--remove` takes everything out of your repositories again, byte for byte, and keeps the wiki. `--delete-wiki` deletes that
+too, after asking.
+
+### wire
+
+`wire [--repo P] [--target claude,agents] [--apply] [--remove] [--user-skill] [--allow]`
+
+What `init` does to connect an agent, by hand. It shows the changes, and makes them with `--apply`.
+
+- `claude`: a block in `CLAUDE.md`, a hook that prints the session's opening text, the skills `memcrumbs` and
+  `memcrumbs-review` (in your user folder with `--user-skill`), and rules that make Claude Code ask you before each of the
+  [owner's decisions](#decide-as-the-owner).
+- `agents`: a block in `AGENTS.md`, for any other agent that can run a command.
+- `--allow` lets the lookups that only read run without a prompt. Commands that write still ask.
+- `--remove` takes out what `wire` added, byte for byte.
+
+### share
+
+`share --to FOLDER [--yes]` · `share --undo`
+
+Moves the wiki and everybody's settings into a folder of a Git repository, where others can join. It says what goes where
+and asks first, and the commit and the push are yours. [Sharing a wiki](sharing.md) has the whole of it.
+
+### join
+
+`join FOLDER [--code PATH] [--no-wire] [--yes]` · `join FOLDER --undo`
+
+Uses a wiki that somebody shares, from your clone. `--code` says where the code is when it lies in another repository.
+`--undo` takes out what joining added on your computer.
+
+### merge
+
+`merge BASE OURS THEIRS`
+
+Git calls this one in a shared wiki when two people changed the same page. Lines that both added stay, and two versions of
+one line stay a conflict (exit code 3).
+
+### index
+
+`index [--full]`
+
+Brings the index up to date, and with `--full` reads every file again. You seldom need it, because every command looks
+at the wiki for changes, and at the other sources once a minute.
+
+### template
+
+Prints the skeleton of a page.
+
+### guide
+
+`guide [wiki|start|labels|more]`
+
+Prints what the skill leaves out to stay short: how to write the wiki, a first run, the labels, the rarer commands.
+
+### reference
+
+`reference` · `reference set default|PATH|software|agile|lean` · `reference reflect on|off` · `reference refresh|skip|off`
+
+How you want work done, kept once for each computer. `set default` is a page of plain rules for a person and an agent,
+`set PATH` a folder of your own notes, and `software`, `agile` and `lean` are other short starters. The page is copied to
+`<projects_dir>/_reference/` for you to edit, and a personal skill points your agent at it. About once a week one line of it
+appears when a session starts. `off` removes the skill and keeps the folder.
+
+## Look after it
+
+### check
+
+`check [--baseline] [--all] [--strict] [--dupes]`
+
+Reads the whole wiki for faults.
+
+| Level | What it reports |
+|---|---|
+| `E` | text that looks like a secret; an unfinished merge |
+| `W` | missing titles or summaries, pages that are too long, broken links, text that gives an agent orders, a page that states an old value of a [fact](#fact), plugins that do not load |
+| `I` | pages nobody has checked for long or whose files changed, incidents without a symptom, rejected ideas without evidence, runbooks without a way back, a question of your [`bench`](#bench) that was found before and is missed now, a top gotcha that has not bitten in 90 days |
+
+`--baseline` records today's warnings, so that later runs list only new ones; secrets are always listed. `--all` shows the
+recorded ones too, `--strict` also ends with 1 on new warnings, and `--dupes` adds pages that are nearly the same. A short
+form runs by itself once a day.
+
+### doctor
+
+`doctor [--share]`
+
+Checks the install, the settings, the wiki, the index and its engine, the plugins, and the session hook, which it runs for
+real. Each `FAIL` is something to fix. `--share` prints a report without names, paths or text, to attach to a bug report.
+
+### scan
+
+`scan [PATH]`
+
+Looks for text that seems to be a secret in any folder, file, sdist or wheel, with or without a project.
+
+### secret-add
+
+Asks for a secret without showing it and keeps only its hash. From then on that value is taken out of everything memcrumbs
+indexes, prints or writes.
+
+### update
+
+`update [--check] [--no-wire] [-p NAME]`
+
+Asks PyPI for the newest release and installs it with the tool that installed memcrumbs (pip, pipx or uv), then indexes each
+project again and refreshes what `wire` added. `--check` only reports. A checkout of the source is never upgraded.
+
+After pip has run, a new process checks that memcrumbs starts, and if pip broke it, the version you had is put back.
+After an upgrade by hand, run `update` once to finish it. No other command uses the network, unless you turn on
+`notify` under `[update]` in the [settings](config.md), which asks PyPI once a day whether there is a newer release.
+
+### bench
+
+`bench [QUESTIONS.toml] [--min-recall3 X] [-k N]` · `bench --add "<question>" --expect <page> [--category C]` ·
+`bench --expect-add ID PAGE`
+
+Asks your own questions and reports how many found their page among the first three answers, how many tokens an answer took,
+and which questions missed. They stand in `wiki/bench.toml`, and `--add` puts another there after a lookup that failed. A
+question with `new = true` is an error nothing records, and passes when the answer says so.
+
+### stats
+
+`stats [--usage]`
+
+The size of the index, and with `--usage` how large and how quick each command's answers were.
+
+### skills
+
+`skills [--page] [--days N]`
+
+The skills of the project with their uses in the last 30 days, their last note and the size of their text. Claude Code puts
+a used skill's text back into the session after every summary, so its length is paid again and again; with transcripts on,
+the list says how often and names the one that cost most. `--page` keeps the table in `wiki/skills.md`.
+
+### dashboard
+
+`dashboard [--open]`
+
+One HTML file in the project's index folder: how much of the wiki is fresh, what waits for you, every page with its links,
+decisions, checks, and a form that writes the [`plan`](#plan) command for you. No server and nothing loaded from elsewhere.
+It holds the wiki's text, so pass it on as you would the wiki.
+
+### schedule
+
+`schedule` · `schedule add NAME [--every daily|weekdays|weekly[:mon]|Nd] [--at HH:MM] [--agent] [--print]` ·
+`schedule remove NAME` · `schedule run NAME`
+
+Runs a skill at set times through your system's own scheduler (Task Scheduler on Windows, cron elsewhere). A skill with a
+script in its folder runs the script. Otherwise each run is a Claude Code session that spends tokens, which you accept with
+`--agent`. A skill that pushes, publishes or deploys is never scheduled. The session's opening text names a run that failed.
+
+### reflect
+
+`reflect`
+
+Counts across your projects how the work goes: commits, tests, releases, decisions, tokens. Off until `reference
+reflect on`, and a project stays out with `[reference] reflect = false`.
+
+## For scripts
+
+`0` means success. `1` means findings (errors of `check`, hits of `scan`, `bench` below its limit) or an error, with the
+message on stderr, and `2` a mistake in the command. `status --hook` always ends with `0`.
+
+Use `--json` in scripts, since the text may be reworded. Each command prints one object with `"cmd"` and its data. A JSON
+answer that was cut has `"truncated": true` and `"next"`, and a command that refuses adds an `"error"`. The filter for
+secrets covers JSON as it does text.
+
+From 1.0 on, the commands, options, exit codes, JSON keys, [settings](config.md) and the [plugin API](plugins.md) follow
+semver: what is removed in a major version was deprecated for at least one minor release before. The index is a cache and
+may change in any version.

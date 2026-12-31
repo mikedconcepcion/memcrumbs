@@ -2,11 +2,10 @@
 loader() -> (docs, symbols). Every text a loader returns has passed the redactor; if redaction fails the
 loader raises and the file is not indexed (fail closed)."""
 import functools
-import re
-from dataclasses import dataclass
 from pathlib import Path
 
-from memcrumbs import markdown, outline
+from memcrumbs import facts, indexer, markdown, outline
+from memcrumbs.doc import Doc, split_ident
 from memcrumbs.guard import instruction_like
 from memcrumbs.verdicts import row_status, section_verdict, verdict
 from memcrumbs.util import clip, posix, read_text, split_lines, stamp, walk_stat
@@ -17,21 +16,6 @@ CODE_INCLUDE = ["**/*.py", "**/*.ps1", "**/*.psm1", "**/*.mq5", "**/*.mqh", "**/
 FOLDER_KINDS = {"runbooks": "runbook", "decisions": "decision", "incidents": "incident", "journal": "journal",
                 "research": "decision"}
 KINDS = ("wiki", "runbook", "decision", "incident", "journal", "doc", "research", "memory", "legacy")
-
-
-@dataclass
-class Doc:
-    kind: str
-    path: str
-    loc: int
-    title: str
-    section: str
-    body: str
-    tags: str = ""
-    verified: str = ""
-    status: str = ""
-    flags: str = ""
-    cites: str = ""          # `sources:` of the page, for the citation index (not searched)
 
 
 def wiki_kind(project, path):
@@ -101,7 +85,6 @@ def md_docs(project, path, kind, text=None, max_lines=80):
 
 
 def _wiki(project):
-    from memcrumbs import facts
     registry = facts.page_path(project)                    # wiki_pages() are under project.wiki: no resolve()
     for p in project.wiki_pages():
         if p == registry:            # the facts page also yields one `fact` doc per key; a bound file's
@@ -119,14 +102,6 @@ def _docs_source(spec):
                 continue
             yield p, stamp(st), (lambda p=p: (md_docs(project, p, spec.get("kind", "doc")), []))
     return gen
-
-
-def split_ident(s):
-    """Identifier words, so `issue_refund`, `ProfileValidator` and `Register-Tasks` match "refund", "validator",
-    "tasks" (the tokenizer keeps `issue_refund` whole for exact lookups)."""
-    s = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", s)
-    words = [w for w in re.split(r"[^A-Za-z0-9]+", s.lower()) if w]
-    return " ".join(words + [a + b for a, b in zip(words, words[1:]) if len(a) == 1])   # GZip: "gzip" too
 
 
 def code_docs(project, path):
@@ -157,8 +132,7 @@ def code_docs(project, path):
 def _code(project):
     spec = project.cfg.get("code", {})
     roots = [project.path(r) for r in spec.get("roots", [])] or project.repos
-    from memcrumbs.outline import REGISTRY
-    include = spec.get("include") or CODE_INCLUDE + ["**/*%s" % e for e in REGISTRY if e not in (".md", ".markdown")]
+    include = spec.get("include") or CODE_INCLUDE + ["**/*%s" % e for e in outline.REGISTRY if e not in (".md", ".markdown")]
     for root in roots:
         for p, rel, st in walk_stat(root, include, spec.get("exclude", []), blocked=project.blocked):
             yield p, stamp(st), (lambda p=p: code_docs(project, p))
@@ -174,5 +148,4 @@ def register_builtins(api):
 
 def refresh(project, api, store, only=None, force=False, throttle=60):
     """v0.1 location of the indexer (kept for plugins that call it): see indexer.refresh."""
-    from memcrumbs import indexer
     return indexer.refresh(project, api, store, only=only, force=force, throttle=throttle)

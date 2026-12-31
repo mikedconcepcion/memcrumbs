@@ -2,12 +2,11 @@
 knowledge gaps from lookups and transcripts."""
 import datetime as dt
 import json
-import os
-import time
 from pathlib import Path
 from unittest import mock
 
-from memcrumbs import project as proj, suggest, suggest_flow, suggest_guard, suggest_skill, transcripts
+from memcrumbs import project as proj
+from memcrumbs.extras import suggest, suggest_flow, suggest_guard, suggest_skill, transcripts
 from test_cli import ProjectCase, run
 
 
@@ -69,10 +68,10 @@ class Framework(ProjectCase):
         sid = ids("split")[0]
         out = run(["-p", "t", "suggest", "apply", sid])[1]
         self.assertIn("has no mechanical patch; the agent does it", out)
-        from memcrumbs import suggest as sg
+        from memcrumbs.suggest import Suggestion
         api = mock.Mock(suggesters={"mine": lambda project, cheap_only=False: [
-            sg.Suggestion("mine", "k", "a plugin kind", "do it")]})
-        found, _ = sg.detect(proj.resolve("t"), api, ["mine"])
+            Suggestion("mine", "k", "a plugin kind", "do it")]})
+        found, _ = suggest.detect(proj.resolve("t"), api, ["mine"])
         self.assertEqual([s.why for s in found], ["a plugin kind"])
 
 
@@ -170,7 +169,7 @@ class Guards(ProjectCase):
         self.assertEqual(json.loads(new)["permissions"]["deny"], ["Bash(git status)"])
 
     def test_an_older_wider_rule_from_the_same_line_is_named(self):
-        from memcrumbs import suggest_state
+        from memcrumbs.extras import suggest_state
         page(self.wiki, "gotchas.md", "---\ntitle: G\nsummary: s\nverified: 2026-09-01\n---\n# G\n## Top\n"
              "- Never `git push --force origin main`.\n")
         self.settings.parent.mkdir(parents=True)
@@ -317,7 +316,7 @@ class MemoryPointers(ProjectCase):
             self.assertNotIn("Not in the wiki yet", note.read_text(encoding="utf-8"))  # evidence and patch agree
 
     def test_kept_lines_keep_their_paragraphs(self):
-        from memcrumbs.suggest_memory import _note_body
+        from memcrumbs.extras.suggest_memory import _note_body
         text = "---\nname: n\n---\nFirst kept line here.\nsecond kept line here\n\nThird kept line, later.\n"
         body = _note_body(text, Path("deploy.md"), "Deploy", {"First kept line here.", "Third kept line, later."})
         self.assertIn("move these there, then delete them here):\nFirst kept line here.\n\nThird kept line, later.\n",
@@ -433,7 +432,7 @@ class Flows(ProjectCase):
         self.assertTrue(all(suggest_flow.noise(x) for x in ("ls", "git status", "memcrumbs find", "rm", "sleep")))
 
     def test_skills_get_readable_names(self):
-        from memcrumbs.skill_names import readable
+        from memcrumbs.extras.skill_names import readable
         self.assertEqual(readable(["unittest discover", "memcrumbs scan", "git add", "git commit", "git push"]),
                          ("test-scan-and-push", "Test, scan and push"))
         self.assertEqual(readable(["git add", "git commit", "git push", "gh run"])[0], "push-and-watch-ci")
@@ -542,7 +541,7 @@ class Skills(ProjectCase):
         self.assertIn("owner-only", book["action"])                                     # restart: live
         page(self.wiki, "rules.md", "---\ntitle: Rules\nsummary: s\nverified: 2026-10-01\n---\n# Rules\n## Top\n"
              "- Ask before any live change.\n")
-        run(["-p", "t", "status"])                                                      # today's rule is kept
+        self.approve_lines()
         for name in ("a", "b"):
             page(self.wiki, name + ".md", "---\ntitle: %s\nsummary: s\nverified: 2026-10-01\n---\n# %s\n"
                  "- Never deploy on a Friday without the owner.\n" % (name, name))
@@ -650,7 +649,7 @@ class Gaps(ProjectCase):
 
     def test_a_gap_is_named_in_the_words_asked(self):
         from collections import Counter
-        from memcrumbs import suggest_gaps
+        from memcrumbs.extras import suggest_gaps
         items = [("d", q, []) for q in ("helm charts on staging", "staging charts", "chart staging helm")]
         c = dict(terms=Counter(t for _, q, _ in items for t in suggest_gaps.terms(q)), items=items)
         self.assertEqual(suggest_gaps.label(c), ["charts", "staging", "helm"])           # not "chart stag helm"

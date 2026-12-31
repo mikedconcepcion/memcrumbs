@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setting up a project | memcrumbs</title>
+<meta name="description" content="Set up memcrumbs in a repository with two commands, write the first pages, and see whether your agent&#x27;s lookups find them.">
+<meta name="keywords" content="coding agent memory, project memory, Claude Code memory, CLAUDE.md, AGENTS.md, agent context, project wiki, architecture decision records, runbooks, incident reviews, stale documentation, token use, local-first, CuttleSearch">
+<meta name="author" content="mikedconcepcion">
+<link rel="canonical" href="https://mikedconcepcion.github.io/memcrumbs/docs/setup/">
+<link rel="alternate" type="text/markdown" href="../../docs/setup.md" title="This page in Markdown">
+<link rel="sitemap" type="application/xml" href="../../sitemap.xml">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../style.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="memcrumbs">
+<meta property="og:title" content="Setting up a project | memcrumbs">
+<meta property="og:description" content="Set up memcrumbs in a repository with two commands, write the first pages, and see whether your agent&#x27;s lookups find them.">
+<meta property="og:url" content="https://mikedconcepcion.github.io/memcrumbs/docs/setup/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Setting up a project | memcrumbs">
+<meta name="twitter:description" content="Set up memcrumbs in a repository with two commands, write the first pages, and see whether your agent&#x27;s lookups find them.">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://mikedconcepcion.github.io/memcrumbs/#authors",
+   "name": "mikedconcepcion",
+   "url": "https://github.com/mikedconcepcion"
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "memcrumbs",
+     "item": "https://mikedconcepcion.github.io/memcrumbs/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Setting up",
+     "item": "https://mikedconcepcion.github.io/memcrumbs/docs/setup/"
+    }
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "headline": "Setting up a project",
+   "description": "Set up memcrumbs in a repository with two commands, write the first pages, and see whether your agent's lookups find them.",
+   "url": "https://mikedconcepcion.github.io/memcrumbs/docs/setup/",
+   "mainEntityOfPage": "https://mikedconcepcion.github.io/memcrumbs/docs/setup/",
+   "dateModified": "2026-12-31",
+   "inLanguage": "en",
+   "author": {
+    "@id": "https://mikedconcepcion.github.io/memcrumbs/#authors"
+   },
+   "about": {
+    "@id": "https://mikedconcepcion.github.io/memcrumbs/#memcrumbs"
+   },
+   "license": "https://www.apache.org/licenses/LICENSE-2.0"
+  }
+ ]
+}
+</script>
+</head>
+<body class="doc">
+<a class="skip" href="#main">Skip to the text</a>
+<header class="top">
+<a class="brand" href="../.././"><img src="../../icon.svg" alt="" width="26" height="26">memcrumbs</a>
+<nav aria-label="Main">
+<a href="../../docs/setup/">Set up</a>
+<a href="../../docs/cli/">Commands</a>
+<a href="../../docs/measured/">Measured</a>
+<a href="https://github.com/mikedconcepcion/memcrumbs">GitHub</a>
+</nav>
+</header>
+
+<div class="frame">
+<nav class="side" aria-label="All pages"><h2>Use it</h2><ul><li><a href="../../docs/setup/" aria-current="page">Setting up</a></li><li><a href="../../docs/writing/">Writing good crumbs</a></li><li><a href="../../docs/sharing/">Sharing a wiki</a></li></ul><h2>Look it up</h2><ul><li><a href="../../docs/cli/">Every command</a></li><li><a href="../../docs/config/">Settings</a></li><li><a href="../../docs/plugins/">Plugins</a></li></ul><h2>Decide</h2><ul><li><a href="../../docs/measured/">What we measured</a></li><li><a href="../../docs/security/">Security</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul></nav>
+<main id="main">
+<p class="copy"><a href="../../docs/setup.md">This page in Markdown</a></p>
+<details class="toc"><summary>On this page</summary><ul><li><a href="#in-two-commands-ask-the-owner">In two commands (ask the owner)</a></li><li><a href="#the-first-pages">The first pages</a></li><li><a href="#from-day-to-day">From day to day</a></li><li><a href="#see-whether-lookups-find-the-right-page">See whether lookups find the right page</a></li><li><a href="#tell-it-more-about-the-project">Tell it more about the project</a></li><li><a href="#another-agent-or-by-hand-ask-the-owner">Another agent, or by hand (ask the owner)</a></li><li><a href="#upgrading-ask-the-owner">Upgrading (ask the owner)</a></li><li><a href="#something-wrong">Something wrong?</a></li></ul></details>
+<h1 id="setting-up-a-project">Setting up a project</h1>
+<p>Two commands set up a repository, and the rest of this page is for the week after. You can follow it yourself or give it to
+your coding agent. Steps marked <strong>(ask the owner)</strong> change the computer or how the agent works, so an agent should have your
+yes before it takes them.</p>
+<h2 id="in-two-commands-ask-the-owner">In two commands (ask the owner)</h2>
+<pre><code class="language-bash">pip install memcrumbs                 # Python 3.11 or newer
+cd /code/myapp &amp;&amp; memcrumbs init
+</code></pre>
+<p><code>init</code> names the project after the repository, writes a starter wiki with a map drafted from your README and folders, and
+indexes your code and documents. It then lists what it would add to Claude Code's setup and does that after one yes. At the
+end it checks the whole of it with <code>memcrumbs doctor</code>.</p>
+<p>An agent has no terminal to answer in, so there <code>init</code> stops before the wiring and shows the list. After your yes it runs
+<code>memcrumbs init --yes</code>.</p>
+<p>You can take it back. <code>memcrumbs init --remove</code> returns every file it changed in your repository to what it was, byte for
+byte, and keeps the wiki. Running <code>init</code> again repairs and upgrades.</p>
+<p>The wiki and its settings are yours and never lie in the memcrumbs package. They are in <code>~/.memcrumbs/projects/&lt;name&gt;/</code>, or
+where <a href="../../docs/config/#where-projects-live">you say</a>.</p>
+<h2 id="the-first-pages">The first pages</h2>
+<p>Three short pages do most of the work, because every session starts with their top part. If you have ten minutes, spend them
+here.</p>
+<ul>
+<li><strong><code>rules.md</code>, under <code>## Top</code>:</strong> what needs your approval and what is never done, a line each. "Ask the owner before
+  deploying to production."</li>
+<li><strong><code>gotchas.md</code>, under <code>## Top</code>:</strong> the traps that have already cost you a day, worst first.</li>
+<li><strong><code>index.md</code>, under <code>## Map</code>:</strong> where things are, a line for each area, with links like <code>[[payments]]</code>.</li>
+</ul>
+<p>Your agent can draft them from what the repository already says. Ask it to, and it brings you each line before any of them
+counts. <a href="../../docs/writing/">Writing good crumbs</a> shows how to write pages that are found and stay true.</p>
+<h2 id="from-day-to-day">From day to day</h2>
+<p>Write things down as they happen, one line at a time, or let the agent do it.</p>
+<pre><code class="language-bash">memcrumbs log &quot;deployed api 2.4 to staging&quot; --tag deploy
+memcrumbs decision &quot;Move bookings to Postgres&quot; --status rejected --why &quot;too much to run for our size&quot;
+memcrumbs incident &quot;Nightly task died&quot; --symptom &quot;no reports since Tuesday&quot; --cause &quot;task time limit&quot;
+</code></pre>
+<p>A rule or a trap that the agent wrote waits until you have seen it. Type <code>/memcrumbs-review</code> in Claude Code and it shows you
+each one. Claude Code then asks you before the approval runs.</p>
+<p>Old pages are marked and stay where they are. To bring them up to date costs your agent's tokens, so you choose the pages
+and the budget with <code>memcrumbs plan</code>, or in the page that <code>memcrumbs dashboard --open</code> makes, and the agent stops when the
+budget is used.</p>
+<p>From time to time <code>memcrumbs suggest</code> has offers: two pages that say the same, a question the wiki keeps failing to answer,
+work you repeat that could be a skill. Each shows its evidence, waits for your yes and can be undone.</p>
+<h2 id="see-whether-lookups-find-the-right-page">See whether lookups find the right page</h2>
+<p>Write down twenty questions from real work, each with the page that answers it.</p>
+<pre><code class="language-bash">memcrumbs bench --add &quot;why did the nightly task stop after three days?&quot; --expect task-time-limit
+memcrumbs bench
+</code></pre>
+<p><code>bench</code> tells you how many of them found their page among the first three answers and lists the others. Aim for 17 of 20. A
+miss often means that the page uses other words than the person who asks. Put those words into its <code>summary</code>, a heading or
+<code>aliases</code>.</p>
+<h2 id="tell-it-more-about-the-project">Tell it more about the project</h2>
+<p><code>memcrumbs.toml</code> in the project's folder has the <a href="../../docs/config/">settings</a>. These are the ones people change:</p>
+<ul>
+<li><code>[[docs]]</code> adds other folders of Markdown, such as research notes. Old notes get <code>kind = "legacy"</code> and rank last.</li>
+<li><code>[search] synonyms</code> lists words your team uses for the same thing, like <code>[["kiln", "furnace"]]</code>.</li>
+<li><code>[security] secret_keys</code> names the settings that hold credentials in your files. Keys that end in password, secret, token
+  or apikey are covered without it.</li>
+<li><code>[security] never_index</code> adds files that must stay out. <code>.env</code> files and keys are out already.</li>
+</ul>
+<p>Afterwards run <code>memcrumbs index</code> and <code>memcrumbs check</code>, and mend each line that begins with <code>E</code>, because that is a secret.</p>
+<h2 id="another-agent-or-by-hand-ask-the-owner">Another agent, or by hand (ask the owner)</h2>
+<p><code>init</code> connects Claude Code. For any other agent that can run a command, write a block into <code>AGENTS.md</code>:</p>
+<pre><code class="language-bash">memcrumbs wire --target agents --repo .             # shows what it would write
+memcrumbs wire --target agents --repo . --apply
+</code></pre>
+<p><a href="../../docs/cli/#wire"><code>wire</code></a> without <code>--target</code> does by hand what <code>init</code> does for Claude Code.</p>
+<h2 id="upgrading-ask-the-owner">Upgrading (ask the owner)</h2>
+<pre><code class="language-bash">memcrumbs update
+</code></pre>
+<p>This installs the newest release, indexes your projects again, renews the wiring and checks that memcrumbs still starts. If
+pip broke it, the version you had is put back. Your wiki is never rewritten. After an upgrade by hand with pip, run
+<code>memcrumbs update</code> once to finish it.</p>
+<p><code>memcrumbs update --check</code> only looks. With <code>notify = true</code> under <code>[update]</code> it looks once a day, and a session's opening
+text has a line when there is something new.</p>
+<h2 id="something-wrong">Something wrong?</h2>
+<p><code>memcrumbs doctor</code> checks the install, the settings, the index and the session hook, and says how to mend what fails.</p>
+<p>If memcrumbs no longer starts (<code>No module named 'memcrumbs'</code>), install it again with the Python it was installed with:
+<code>python -m pip install --upgrade memcrumbs</code>. On Windows, <code>python -m memcrumbs update</code> works when <code>memcrumbs.exe</code> can't
+replace itself.</p>
+<p>To report a fault, attach what <code>memcrumbs doctor --share</code> prints to a
+<a href="https://github.com/mikedconcepcion/memcrumbs/issues/new/choose">bug report</a>. It holds versions, counts and times, and no
+paths, names or text of yours.</p>
+
+</main>
+</div>
+<footer>
+<p>memcrumbs 0.6.0, open source under Apache-2.0. Page of 2026-12-31.</p>
+<p><a href="../../llms.txt">llms.txt</a> <a href="../../llms-full.txt">llms-full.txt</a>
+<a href="../../sitemap.xml">sitemap.xml</a> <a href="https://github.com/mikedconcepcion/memcrumbs">Source</a>
+<a href="https://pypi.org/project/memcrumbs/">PyPI</a></p>
+</footer>
+</body>
+</html>

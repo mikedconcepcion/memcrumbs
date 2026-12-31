@@ -8,7 +8,8 @@ import json
 import re
 import time
 
-from memcrumbs import freshness, lint_records, markdown
+from memcrumbs import (bench_watch, conflicts, extend, facts, freshness, lint_records, lint_shared, markdown, review,
+                       writeset)
 from memcrumbs.guard import instruction_like
 from memcrumbs.project import STATUSES
 from memcrumbs.redact import RedactionError
@@ -95,7 +96,7 @@ def lint(project, today=None):
             except markdown.BlockError as e:
                 out.append(("W", where, str(e)))
     out += lint_records.two_way(seen)
-    from memcrumbs import facts
+    out += conflicts.findings(project) + review.lint(project) + lint_shared.findings(project)
     try:
         out += facts.lint(project)               # conflicting current values, bindings
     except RedactionError:
@@ -119,11 +120,12 @@ def _checked(project):
 
 
 def record(project, findings):
-    """Keep the error count and where (never the text) for the header."""
-    from memcrumbs import writeset
-    where = sorted({f[1] for f in findings if f[0] == "E"})
-    writeset.write_text(project, _checked(project), json.dumps(dict(at=time.time(), errors=sum(
-        1 for f in findings if f[0] == "E"), where=where[:3], more=max(0, len(where) - 3))) + "\n")
+    """Keep the error count, where and of which kind (never the text) for the header."""
+    errs = [f for f in findings if f[0] == "E"]
+    where = sorted({f[1] for f in errs})
+    kinds = sorted({"merge conflict" if f[2].startswith("merge conflict") else "secret-like text" for f in errs})
+    writeset.write_text(project, _checked(project), json.dumps(dict(
+        at=time.time(), errors=len(errs), what=kinds, where=where[:3], more=max(0, len(where) - 3))) + "\n")
 
 
 def maybe_check(project):
@@ -145,7 +147,7 @@ def check(out, project, api, baseline=False, show_all=False, strict=False, dupes
         if key in project.cfg.get(table, {}):
             findings.append(("W", "memcrumbs.toml", "[%s] %s is deprecated: use %s" % (table, key, use)))
     for spec, err in api.errors:
-        findings.append(("W", "plugin %s" % spec, "failed to load: %s" % err))
+        findings.append(("W", "plugin %s" % spec, err if spec in api.waiting else "failed to load: %s" % err))
     for fn in api.checks:
         try:
             findings += [tuple(f) for f in fn(project)]
@@ -154,13 +156,13 @@ def check(out, project, api, baseline=False, show_all=False, strict=False, dupes
     if dupes:
         from memcrumbs import dupes as near
         findings += near.findings(project)
-    from memcrumbs import bench_watch, gotcha_hits
     try:
         findings += bench_watch.findings(project, api)
     except OSError as e:
         findings.append(("W", "wiki/bench.toml", "the bench did not run: %s" % type(e).__name__))
     try:
-        findings += gotcha_hits.findings(project)
+        for more in extend.each("check", project):
+            findings += more
     except OSError:
         pass
     order = {"E": 0, "W": 1, "I": 2}
@@ -175,7 +177,6 @@ def check(out, project, api, baseline=False, show_all=False, strict=False, dupes
         import datetime as dt
         since = dt.date.today().isoformat()
         keys = sorted({_key(f) for f in findings if f[0] != "E"})
-        from memcrumbs import writeset
         writeset.write_text(project, bp, json.dumps(dict(created=since, findings=keys), indent=1) + "\n")
         out("baseline: %d findings recorded in %s (errors are never baselined); check now lists only new ones"
             % (len(keys), project.rel(bp)))

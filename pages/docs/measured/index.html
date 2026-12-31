@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What we measured | memcrumbs</title>
+<meta name="description" content="How often memcrumbs finds the right page, how long it takes and what it costs in tokens, with the method and the poor results.">
+<meta name="keywords" content="coding agent memory, project memory, Claude Code memory, CLAUDE.md, AGENTS.md, agent context, project wiki, architecture decision records, runbooks, incident reviews, stale documentation, token use, local-first, CuttleSearch">
+<meta name="author" content="mikedconcepcion">
+<link rel="canonical" href="https://mikedconcepcion.github.io/memcrumbs/docs/measured/">
+<link rel="alternate" type="text/markdown" href="../../docs/measured.md" title="This page in Markdown">
+<link rel="sitemap" type="application/xml" href="../../sitemap.xml">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../style.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="memcrumbs">
+<meta property="og:title" content="What we measured | memcrumbs">
+<meta property="og:description" content="How often memcrumbs finds the right page, how long it takes and what it costs in tokens, with the method and the poor results.">
+<meta property="og:url" content="https://mikedconcepcion.github.io/memcrumbs/docs/measured/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="What we measured | memcrumbs">
+<meta name="twitter:description" content="How often memcrumbs finds the right page, how long it takes and what it costs in tokens, with the method and the poor results.">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://mikedconcepcion.github.io/memcrumbs/#authors",
+   "name": "mikedconcepcion",
+   "url": "https://github.com/mikedconcepcion"
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "memcrumbs",
+     "item": "https://mikedconcepcion.github.io/memcrumbs/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "What we measured",
+     "item": "https://mikedconcepcion.github.io/memcrumbs/docs/measured/"
+    }
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "headline": "What we measured",
+   "description": "How often memcrumbs finds the right page, how long it takes and what it costs in tokens, with the method and the poor results.",
+   "url": "https://mikedconcepcion.github.io/memcrumbs/docs/measured/",
+   "mainEntityOfPage": "https://mikedconcepcion.github.io/memcrumbs/docs/measured/",
+   "dateModified": "2026-12-31",
+   "inLanguage": "en",
+   "author": {
+    "@id": "https://mikedconcepcion.github.io/memcrumbs/#authors"
+   },
+   "about": {
+    "@id": "https://mikedconcepcion.github.io/memcrumbs/#memcrumbs"
+   },
+   "license": "https://www.apache.org/licenses/LICENSE-2.0"
+  }
+ ]
+}
+</script>
+</head>
+<body class="doc">
+<a class="skip" href="#main">Skip to the text</a>
+<header class="top">
+<a class="brand" href="../.././"><img src="../../icon.svg" alt="" width="26" height="26">memcrumbs</a>
+<nav aria-label="Main">
+<a href="../../docs/setup/">Set up</a>
+<a href="../../docs/cli/">Commands</a>
+<a href="../../docs/measured/">Measured</a>
+<a href="https://github.com/mikedconcepcion/memcrumbs">GitHub</a>
+</nav>
+</header>
+
+<div class="frame">
+<nav class="side" aria-label="All pages"><h2>Use it</h2><ul><li><a href="../../docs/setup/">Setting up</a></li><li><a href="../../docs/writing/">Writing good crumbs</a></li><li><a href="../../docs/sharing/">Sharing a wiki</a></li></ul><h2>Look it up</h2><ul><li><a href="../../docs/cli/">Every command</a></li><li><a href="../../docs/config/">Settings</a></li><li><a href="../../docs/plugins/">Plugins</a></li></ul><h2>Decide</h2><ul><li><a href="../../docs/measured/" aria-current="page">What we measured</a></li><li><a href="../../docs/security/">Security</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul></nav>
+<main id="main">
+<p class="copy"><a href="../../docs/measured.md">This page in Markdown</a></p>
+<details class="toc"><summary>On this page</summary><ul><li><a href="#does-a-lookup-find-the-right-place">Does a lookup find the right place?</a></li><li><a href="#how-long-does-it-take">How long does it take?</a></li><li><a href="#what-does-it-cost-in-tokens">What does it cost in tokens?</a></li><li><a href="#does-it-make-an-agent-better-or-cheaper">Does it make an agent better or cheaper?</a></li><li><a href="#do-two-peoples-changes-survive">Do two people&#x27;s changes survive?</a></li><li><a href="#what-we-have-not-shown">What we have not shown</a></li></ul></details>
+<h1 id="what-we-measured">What we measured</h1>
+<p>Every figure on memcrumbs' pages comes from here, with the way to run it again. All of them are from
+0.5.5.dev0, the development version that became 0.6.0, on one desktop computer (Ryzen 5 4600G, Windows 11, Python 3.13),
+unless a line says otherwise. Tokens are counted as four characters to a token, which is an estimate.</p>
+<h2 id="does-a-lookup-find-the-right-place">Does a lookup find the right place?</h2>
+<p>We let agents that had not seen the search write questions, each with the file that answers it, and counted how often that
+file was among the first three hits.</p>
+<p><strong>On a public project, before anybody wrote a page.</strong> This is what you have on the first day. The project is
+<a href="https://github.com/encode/httpx">httpx</a> at commit <code>b5addb64</code>, and memcrumbs had its documents and code and nothing
+else. The agent that wrote the 32 questions had read httpx and nothing of memcrumbs.</p>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>32 questions about httpx</th>
+<th>among the first three</th>
+<th>first</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>where something is in the code (10)</td>
+<td>9</td>
+<td>5</td>
+</tr>
+<tr>
+<td>how the library behaves (5)</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr>
+<td>what changed in a version (5)</td>
+<td>5</td>
+<td>3</td>
+</tr>
+<tr>
+<td>how to do something (12)</td>
+<td>6</td>
+<td>4</td>
+</tr>
+<tr>
+<td>all of them</td>
+<td>24 of 32</td>
+<td>14</td>
+</tr>
+</tbody>
+</table></div>
+<p>An answer took 396 tokens on average.</p>
+<p>Of the 8 that missed, 6 are how-to questions. For three of those the right file came up with another section of it.
+The others use words that the page does not, such as "fake the responses for one third-party domain" for what httpx
+calls mounting a transport. A line in your own wiki that uses the other words is the cure, and <code>memcrumbs bench</code> shows
+you where you need one.</p>
+<p><strong>On a project with a wiki.</strong> The pottery studio in <a href="https://github.com/mikedconcepcion/memcrumbs/blob/main/bench/kiln/README.md">bench/kiln</a> is invented, with 43 pages.
+Another agent wrote 40 questions. For 38 of 40 the right page was among the first three, and for 32 it was the first.
+An answer took 414 tokens. It is a small, tidy wiki, so expect less of a large or an old one.</p>
+<pre><code class="language-bash">git clone https://github.com/encode/httpx &amp;&amp; git -C httpx checkout b5addb64
+python scripts/day0.py httpx bench/httpx/questions-holdout.toml
+
+MEMCRUMBS_PROJECTS=bench memcrumbs -p kiln plugins --allow all      # the sample's own two plugins
+MEMCRUMBS_PROJECTS=bench memcrumbs -p kiln bench bench/holdout2.toml
+</code></pre>
+<p>These two sets of questions were never used to tune the search. The ones that were stand beside them, and
+<a href="https://github.com/mikedconcepcion/memcrumbs/blob/main/bench/httpx/README.md">bench/httpx</a> has the results of the versions before.</p>
+<h2 id="how-long-does-it-take">How long does it take?</h2>
+<p>From typing a command to having its answer, in milliseconds. About 45 of them are Python starting. The two columns are the
+two <a href="../../docs/config/#the-index-engine">engines</a> that can keep the index.</p>
+<div class="wide"><table>
+<thead>
+<tr>
+<th></th>
+<th>CuttleSearch with CuttleDB (the default)</th>
+<th>SQLite</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a lookup, 43 pages</td>
+<td>217</td>
+<td>217</td>
+</tr>
+<tr>
+<td>a lookup, about 10,000 sections of notes and documents</td>
+<td>245</td>
+<td>215</td>
+</tr>
+<tr>
+<td>a lookup, 5,000 files of code</td>
+<td>292</td>
+<td>234</td>
+</tr>
+<tr>
+<td>a lookup, 10,000 files of code</td>
+<td>283</td>
+<td>248</td>
+</tr>
+<tr>
+<td>the first lookup after a page changed, 43 pages</td>
+<td>372</td>
+<td>526</td>
+</tr>
+<tr>
+<td>the same, about 10,000 sections</td>
+<td>796</td>
+<td>1,019</td>
+</tr>
+</tbody>
+</table></div>
+<p>So the default engine is the quicker one while you work on the wiki, and SQLite answers a plain lookup up to 60 milliseconds
+sooner. In a project with thousands of code files SQLite is quicker at both. To take in one changed page among 10,000 files,
+the default engine needs 471 milliseconds inside the program and SQLite 273. The first index of those 10,000 files took 80
+and 73 seconds.</p>
+<p>The projects of 5,000 and 10,000 files are made by the script itself. The others are the pottery studio above and a private
+wiki.</p>
+<pre><code class="language-bash">python scripts/perf.py --files 10000
+</code></pre>
+<p>Each run is kept in <a href="https://github.com/mikedconcepcion/memcrumbs/tree/main/bench/results">bench/results</a>, except those of
+the private wiki.</p>
+<h2 id="what-does-it-cost-in-tokens">What does it cost in tokens?</h2>
+<div class="wide"><table>
+<thead>
+<tr>
+<th></th>
+<th>tokens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the opening text of a session</td>
+<td>1,000 at most</td>
+</tr>
+<tr>
+<td>an answer of <code>find</code></td>
+<td>about 400, and 600 at most</td>
+</tr>
+<tr>
+<td>the skill that tells Claude Code how to use memcrumbs, the first time in a session</td>
+<td>about 800</td>
+</tr>
+</tbody>
+</table></div>
+<p>Claude Code puts the text of a used skill back into the session after each summary, so in a long session the skill is paid
+more than once. <code>memcrumbs stats --usage</code> and <code>memcrumbs skills</code> show what these come to in your project.</p>
+<h2 id="does-it-make-an-agent-better-or-cheaper">Does it make an agent better or cheaper?</h2>
+<p>Not on the first day. With an earlier version we gave an agent 16 questions about httpx, twice each, with memcrumbs and
+without it, before anybody had written a page. Both answered all of them, and the cost was about the same, a little higher
+with memcrumbs. An agent that knows the name of what it looks for is best served by a plain search of the code, and
+memcrumbs' own instructions have said so since.</p>
+<p>memcrumbs is for what the code can't tell: what you tried and dropped, what broke and why, what nobody may do without
+asking. Our own trials of what that is worth to an agent were small, and others can't repeat them yet. So no figure stands
+here, and we don't claim that memcrumbs is cheaper for an agent than a folder of plain notes with a good index.</p>
+<h2 id="do-two-peoples-changes-survive">Do two people's changes survive?</h2>
+<p>The test merges changes made at random by two people to one page, 60 cases at each run. A line that one of them added
+must be there afterwards, a line that one of them removed must be gone, and two versions of one line must be left for
+a person to choose. When the merge was written we ran 5,000 cases, and none lost or doubled a line.</p>
+<pre><code class="language-bash">MEMCRUMBS_TEST_MERGES=5000 python -m unittest tests.test_merge_pages
+</code></pre>
+<h2 id="what-we-have-not-shown">What we have not shown</h2>
+<ul>
+<li><strong>What a wiki is worth to an agent.</strong> See above: there is no comparison yet that you could run yourself.</li>
+<li><strong>Other languages.</strong> Every question was in English, and so are the word endings and synonyms it knows.</li>
+<li><strong>Large wikis kept for years.</strong> The largest we use has about 10,000 sections, notes and documents together.</li>
+<li><strong>Speed on macOS and Linux.</strong> The tests run there, and the timings above are from Windows only.</li>
+</ul>
+
+</main>
+</div>
+<footer>
+<p>memcrumbs 0.6.0, open source under Apache-2.0. Page of 2026-12-31.</p>
+<p><a href="../../llms.txt">llms.txt</a> <a href="../../llms-full.txt">llms-full.txt</a>
+<a href="../../sitemap.xml">sitemap.xml</a> <a href="https://github.com/mikedconcepcion/memcrumbs">Source</a>
+<a href="https://pypi.org/project/memcrumbs/">PyPI</a></p>
+</footer>
+</body>
+</html>

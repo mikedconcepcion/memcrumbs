@@ -1,0 +1,25 @@
+{
+ "files": 10000,
+ "platform": "win32",
+ "python": "3.13.2",
+ "full_index_cold_s": 79.95,
+ "full_index_runs_s": [
+  11.26,
+  11.31
+ ],
+ "full_index_s": 11.26,
+ "incremental_s": 0.102,
+ "incremental_one_change_s": 0.471,
+ "find_ms": 128.3,
+ "find_p95_ms": 138.0,
+ "find_process_ms": 283.0,
+ "header_p95_ms": 363.4,
+ "python_startup_ms": 62.4,
+ "targets": {
+  "full_index_s": 30.0,
+  "incremental_s": 0.5,
+  "find_ms": 150.0,
+  "header_p95_ms": 1000.0
+ },
+ "missed": {}
+}

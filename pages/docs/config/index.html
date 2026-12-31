@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuration (schema v1) | memcrumbs</title>
+<meta name="description" content="Every setting of memcrumbs.toml, the keys of a page&#x27;s frontmatter, and which engine keeps the index.">
+<meta name="keywords" content="coding agent memory, project memory, Claude Code memory, CLAUDE.md, AGENTS.md, agent context, project wiki, architecture decision records, runbooks, incident reviews, stale documentation, token use, local-first, CuttleSearch">
+<meta name="author" content="mikedconcepcion">
+<link rel="canonical" href="https://mikedconcepcion.github.io/memcrumbs/docs/config/">
+<link rel="alternate" type="text/markdown" href="../../docs/config.md" title="This page in Markdown">
+<link rel="sitemap" type="application/xml" href="../../sitemap.xml">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../style.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="memcrumbs">
+<meta property="og:title" content="Configuration (schema v1) | memcrumbs">
+<meta property="og:description" content="Every setting of memcrumbs.toml, the keys of a page&#x27;s frontmatter, and which engine keeps the index.">
+<meta property="og:url" content="https://mikedconcepcion.github.io/memcrumbs/docs/config/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Configuration (schema v1) | memcrumbs">
+<meta name="twitter:description" content="Every setting of memcrumbs.toml, the keys of a page&#x27;s frontmatter, and which engine keeps the index.">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://mikedconcepcion.github.io/memcrumbs/#authors",
+   "name": "mikedconcepcion",
+   "url": "https://github.com/mikedconcepcion"
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "memcrumbs",
+     "item": "https://mikedconcepcion.github.io/memcrumbs/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Settings",
+     "item": "https://mikedconcepcion.github.io/memcrumbs/docs/config/"
+    }
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "headline": "Configuration (schema v1)",
+   "description": "Every setting of memcrumbs.toml, the keys of a page's frontmatter, and which engine keeps the index.",
+   "url": "https://mikedconcepcion.github.io/memcrumbs/docs/config/",
+   "mainEntityOfPage": "https://mikedconcepcion.github.io/memcrumbs/docs/config/",
+   "dateModified": "2026-12-31",
+   "inLanguage": "en",
+   "author": {
+    "@id": "https://mikedconcepcion.github.io/memcrumbs/#authors"
+   },
+   "about": {
+    "@id": "https://mikedconcepcion.github.io/memcrumbs/#memcrumbs"
+   },
+   "license": "https://www.apache.org/licenses/LICENSE-2.0"
+  }
+ ]
+}
+</script>
+</head>
+<body class="doc">
+<a class="skip" href="#main">Skip to the text</a>
+<header class="top">
+<a class="brand" href="../.././"><img src="../../icon.svg" alt="" width="26" height="26">memcrumbs</a>
+<nav aria-label="Main">
+<a href="../../docs/setup/">Set up</a>
+<a href="../../docs/cli/">Commands</a>
+<a href="../../docs/measured/">Measured</a>
+<a href="https://github.com/mikedconcepcion/memcrumbs">GitHub</a>
+</nav>
+</header>
+
+<div class="frame">
+<nav class="side" aria-label="All pages"><h2>Use it</h2><ul><li><a href="../../docs/setup/">Setting up</a></li><li><a href="../../docs/writing/">Writing good crumbs</a></li><li><a href="../../docs/sharing/">Sharing a wiki</a></li></ul><h2>Look it up</h2><ul><li><a href="../../docs/cli/">Every command</a></li><li><a href="../../docs/config/" aria-current="page">Settings</a></li><li><a href="../../docs/plugins/">Plugins</a></li></ul><h2>Decide</h2><ul><li><a href="../../docs/measured/">What we measured</a></li><li><a href="../../docs/security/">Security</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul></nav>
+<main id="main">
+<p class="copy"><a href="../../docs/config.md">This page in Markdown</a></p>
+<details class="toc"><summary>On this page</summary><ul><li><a href="#where-projects-live">Where projects live</a></li><li><a href="#memcrumbstoml">memcrumbs.toml</a></li><li><a href="#the-index-engine">The index engine</a></li><li><a href="#page-frontmatter">Page frontmatter</a></li><li><a href="#generated-blocks">Generated blocks</a></li></ul></details>
+<h1 id="configuration-schema-v1">Configuration (schema v1)</h1>
+<h2 id="where-projects-live">Where projects live</h2>
+<p>Project folders hold private wikis, so they live outside any package or public repo:
+<code>$MEMCRUMBS_PROJECTS</code>, else <code>projects_dir</code> in <code>~/.memcrumbs/config.toml</code>, else <code>~/.memcrumbs/projects</code>.
+Each project is <code>&lt;projects_dir&gt;/&lt;name&gt;/memcrumbs.toml</code> plus its <code>wiki/</code>, an index folder <code>.memcrumbs/</code>
+(a disposable cache) and <code>secrets.deny</code> (keep both out of git).</p>
+<p>A <a href="../../docs/sharing/">shared project</a> lies in two places. <code>folder = "&lt;path&gt;"</code> in <code>&lt;projects_dir&gt;/&lt;name&gt;/memcrumbs.toml</code> names the
+folder in the Git repository, which has the wiki, the plugins and everybody's <code>memcrumbs.toml</code>. The file with <code>folder</code> keeps
+what is yours: <code>repos</code>, <code>[index]</code>, <code>[update]</code>, <code>[suggest]</code>, <code>[reference]</code> and <code>[[docs]]</code> outside the repository. These five
+are never taken from the shared file. Everything else you write there wins over the shared value, on your computer.</p>
+<h2 id="memcrumbstoml">memcrumbs.toml</h2>
+<p>Relative paths resolve against the project folder.</p>
+<pre><code class="language-toml">name = &quot;myapp&quot;                          # default: the folder name
+title = &quot;My App&quot;
+wiki = &quot;wiki&quot;
+repos = [&quot;/code/myapp&quot;]                 # code roots: the code index and cwd -&gt; project resolution
+plugins = [&quot;mypack&quot;, &quot;plugins/myapp.py&quot;, &quot;some.module&quot;]   # pack name, project file, or module
+
+[code]                                  # code index (the `code` source)
+roots = []                              # default: repos
+include = []                            # default: every extension with an outliner
+exclude = [&quot;**/cache/**&quot;, &quot;**/node_modules/**&quot;]
+
+[[docs]]                                # extra markdown trees, indexed as-is (repeatable)
+name = &quot;repo-docs&quot;
+root = &quot;/code/myapp&quot;
+include = [&quot;**/*.md&quot;]
+exclude = []
+kind = &quot;doc&quot;                            # doc | research | memory | legacy (legacy ranks lowest)
+
+[security]
+never_index = [&quot;*.ini&quot;]                 # added to the built-in list; no &quot;/&quot; = file name, with &quot;/&quot; = path
+secret_keys = [&quot;cfg*key&quot;]               # extra key names (globs, lower case, separators removed) whose values are secrets
+
+[search]
+synonyms = [[&quot;kiln&quot;, &quot;furnace&quot;], [&quot;booking&quot;, &quot;reservation&quot;]]   # added to the built-in thesaurus
+thesaurus_remove = [&quot;kill&quot;]             # take words out of the built-in groups (your domain keeps them apart)
+thesaurus = true                        # false: only your own synonyms
+
+[index]
+engine = &quot;auto&quot;                         # auto | cuttle | sqlite: which engine keeps the index (see below)
+
+[facts]                                 # the facts registry: one current value per key
+page = &quot;facts&quot;                          # wiki/facts.md: a table | key | value | about | source | verified |
+
+[facts.bind.live_version]               # optional: read this key's value from a file on every lookup
+from = &quot;repo/VERSION&quot;                   # relative to the project folder, the wiki or a repo
+pattern = '^(\S+)'                     # the first group (or the whole match) is the value
+
+[suggest]                               # opt-in, local only
+transcripts = false                     # read ~/.claude/projects/&lt;repo&gt;/*.jsonl: command shapes, files read and edited,
+                                        # lookups, where your messages fall; skill offers from task flows and pipelines
+                                        # (`init` turns it on with the wiring, after your yes)
+query_log = false                       # log the text of lookups the wiki could not answer (.memcrumbs/gaps.jsonl)
+gap_cover = 0.4                         # a wiki hit answers a lookup when it holds this share of the query's information
+
+[reference]                             # the machine-wide reflection (memcrumbs reference reflect on)
+reflect = true                          # false: this project is never counted by memcrumbs reflect
+
+[update]                                # opt-in
+notify = false                          # check PyPI once a day (after slow commands); the header says when a newer
+                                        # release is out. `memcrumbs update` works either way
+
+[review]                                # agent-written knowledge
+gate_header = true                      # rule/gotcha lines reach the header after the owner's review
+
+[check]
+max_lines = 300                         # W when a page is longer
+stale_days = 45                         # I (and STALE on hits) when `verified` is older
+
+[status]                                # the session header
+sections = [&quot;rules&quot;, &quot;map&quot;, &quot;gotchas&quot;, &quot;plan&quot;, &quot;journal&quot;, &quot;plugins&quot;]   # order; plugin sections by name, or &quot;plugins&quot; for the rest
+max_tokens = 1000                       # whole header, estimated as chars/4; hard ceiling 1500
+rules = 8                               # bullets of rules.md &quot;## Top&quot;
+map_lines = 30                          # lines of index.md &quot;## Map&quot;
+gotchas = 12                            # bullets of gotchas.md &quot;## Top&quot;
+journal = 3                             # last journal lines
+# &quot;style&quot; in sections adds 4 working rules (answer first, no re-reads, outline big files, no guessing), ≈ 60 tokens;
+# off by default (style_rules = [...] replaces them)
+</code></pre>
+<p>Built-in <code>never_index</code>: <code>.env</code>, <code>.env.*</code>, <code>*.env</code>, <code>.envrc</code>, <code>*.pem</code>, <code>*.key</code>, <code>*.p12</code>, <code>*.pfx</code>, <code>*.jks</code>,
+<code>*.keystore</code>, <code>*.kdbx</code>, <code>*.ppk</code>, <code>*.ovpn</code>, <code>*.tfstate</code>, <code>*.tfstate.*</code>, <code>*.tfvars</code>, <code>id_rsa*</code>, <code>id_dsa*</code>,
+<code>id_ecdsa*</code>, <code>id_ed25519*</code>, <code>.netrc</code>, <code>_netrc</code>, <code>.pgpass</code>, <code>.npmrc</code>, <code>.pypirc</code>, <code>.git-credentials</code>,
+<code>.htpasswd</code>, <code>credentials</code>, <code>credentials.*</code>, <code>*credentials*.json</code>, <code>client_secret*.json</code>, <code>secrets.*</code>,
+<code>*.secrets</code>, <code>*.secret</code>, <code>secrets.deny</code>, <code>**/.ssh/**</code>, <code>**/.aws/**</code>, <code>**/.gnupg/**</code>, <code>**/.docker/config.json</code>,
+<code>**/.kube/config</code>. Dot-folders are never walked.</p>
+<h2 id="the-index-engine">The index engine</h2>
+<p>The index is a cache under <code>.memcrumbs/</code>, made from your files. Two engines can keep it, and they give the same answers.</p>
+<div class="wide"><table>
+<thead>
+<tr>
+<th><code>engine</code></th>
+<th>What keeps the index</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>auto</code> (default)</td>
+<td><a href="https://github.com/mikedconcepcion/CuttleSearch">CuttleSearch</a> with <a href="https://github.com/mikedconcepcion/CuttleDB">CuttleDB</a> where memcrumbs came with their program (Windows and Linux, x64), else SQLite</td>
+</tr>
+<tr>
+<td><code>cuttle</code></td>
+<td>the same, and <code>memcrumbs doctor</code> warns when the program can't be used</td>
+</tr>
+<tr>
+<td><code>sqlite</code></td>
+<td>SQLite, which is part of Python: no other program is started</td>
+</tr>
+</tbody>
+</table></div>
+<p>Set it for one project here, for all of yours under <code>[index]</code> in <code>~/.memcrumbs/config.toml</code>, or for one run with
+<code>MEMCRUMBS_ENGINE=sqlite</code>. Nothing is lost by a change: the next lookup makes the index it needs.</p>
+<p>CuttleSearch's program runs only while a command runs. It opens no network port and downloads nothing. If your computer
+does not let it run (Windows' Smart App Control or a rule of your company can refuse a program they do not know), or if it
+is removed by a virus protection, lookups go on with SQLite. A refused program is not started again until you run
+<code>memcrumbs index --full</code>, and <code>memcrumbs doctor</code> tells you what happened.</p>
+<p><strong>In a project of more than about 5,000 files, choose <code>sqlite</code>.</strong> CuttleSearch loads its whole index into memory at each
+command, which takes longer the larger the project is. <a href="../../docs/measured/#how-long-does-it-take">How long it takes</a> has both
+engines side by side, and <code>memcrumbs doctor</code> says so when your project is that large.</p>
+<h2 id="page-frontmatter">Page frontmatter</h2>
+<p>A YAML subset: <code>key: value</code>, <code>key: [a, b]</code>, and <code>key:</code> followed by indented <code>- item</code> lines.</p>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>title</code>, <code>summary</code></td>
+<td>Shown in hits and <code>page</code>; weighted high in search</td>
+</tr>
+<tr>
+<td><code>verified</code></td>
+<td><code>YYYY-MM-DD</code> the facts were last checked against the real system</td>
+</tr>
+<tr>
+<td><code>tags</code>, <code>aliases</code></td>
+<td>Searchable words (aliases: other names people use for this topic)</td>
+</tr>
+<tr>
+<td><code>sources</code></td>
+<td>Files (or ids, URLs) the facts come from; files changed after <code>verified</code> make the page stale</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td><code>current</code>, <code>draft</code>, <code>accepted</code>, <code>rejected</code>, <code>parked</code>, <code>superseded</code></td>
+</tr>
+<tr>
+<td><code>superseded_by</code></td>
+<td>The page that replaced this one</td>
+</tr>
+<tr>
+<td><code>symptom</code></td>
+<td>Incidents: what someone sees first, in their words. Searched with the title and shown on the page's hit</td>
+</tr>
+<tr>
+<td><code>evidence</code></td>
+<td>Decisions: the numbers behind a verdict (or an Evidence section)</td>
+</tr>
+<tr>
+<td><code>tested</code></td>
+<td>Runbooks: the day the steps were last run (YYYY-MM-DD), apart from <code>verified</code> (the day they were read against the system)</td>
+</tr>
+<tr>
+<td><code>destructive</code></td>
+<td><code>true</code> on a procedure that cannot be undone: hits and <code>page</code> say <code>DESTRUCTIVE</code></td>
+</tr>
+<tr>
+<td><code>supersedes</code></td>
+<td>The page (or pages) this one replaces; <code>supersede --by</code> writes it</td>
+</tr>
+<tr>
+<td><code>written_by</code></td>
+<td><code>agent</code> or <code>human</code>, stamped by <code>decision</code> and <code>incident</code>. An agent-written page without <code>reviewed:</code> says <code>UNREVIEWED</code> on hits</td>
+</tr>
+<tr>
+<td><code>person</code></td>
+<td>Who wrote it, or for whom the agent did: <code>name</code> in <code>~/.memcrumbs/config.toml</code>, else Git's <code>user.name</code></td>
+</tr>
+<tr>
+<td><code>reviewed</code>, <code>reviewed_by</code></td>
+<td>The day a human reviewed it (<code>review --approve</code>, or <code>verify</code> run outside an agent shell), and who</td>
+</tr>
+<tr>
+<td><code>verified_by</code></td>
+<td>Who ran <code>verify</code>; <code>(agent)</code> after the name when an agent did</td>
+</tr>
+<tr>
+<td><code>quarantined</code></td>
+<td><code>true</code>: the page stays on disk but out of the index and the header (<code>memcrumbs quarantine</code>)</td>
+</tr>
+<tr>
+<td><code>caused_by</code> · <code>affects</code></td>
+<td>Optional typed relations, shown in <code>page</code>; ranking does not use them</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>Overrides the folder-based kind: <code>wiki</code>, <code>runbook</code>, <code>decision</code>, <code>incident</code>, <code>journal</code>, <code>doc</code>, <code>research</code>, <code>memory</code>, <code>legacy</code> (a how-to that lives in <code>research/</code> sets <code>kind: runbook</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Without a <code>status:</code> line, a status is also read from how research write-ups state it. This works in wiki pages
+and in <code>[[docs]]</code> trees:
+- a title or heading ending in "— REJECTED" or "(parked)";
+- a <code>Verdict: accepted</code> line;
+- a <code>## Verdict</code> (or Outcome, Decision, Result) section whose first line starts with a verdict word.</p>
+<p>Tables:
+- A table longer than 8 rows, or any table that states verdicts, is indexed in groups of up to 5 rows that
+  repeat the header and never mix verdicts.
+- A cell that is exactly a verdict word counts, in any column.
+- In a column headed Verdict, Status, Outcome, Decision or Result, a cell that <em>starts</em> with a verdict word also
+  counts when the word is followed by <code>:</code>, <code>(</code>, a dash, <code>as</code>, a date or the end of the cell: "REJECTED: slower",
+  "ADOPTED as default", "PARKED 10-02: …".
+- In those columns an ALL-CAPS verdict word counts whatever follows it: "ADOPTED v1.3.18 (…)", "ADOPTED
+  fleet-wide".
+- A cell that says the decision was reversed, reverted or rolled back gets no label.
+- "NOT ADOPTED" counts as rejected.
+- Verdicts are labels and <code>status:</code> filters only; they never change rank.</p>
+<h2 id="generated-blocks">Generated blocks</h2>
+<p>Text between a line <code>&lt;!-- memcrumbs:gen NAME --&gt;</code> and a line <code>&lt;!-- memcrumbs:end --&gt;</code> is machine-written.
+Generators replace only that span; every byte outside it stays as it was. A block without its end marker, or
+with another block starting inside it, is refused rather than guessed at.</p>
+
+</main>
+</div>
+<footer>
+<p>memcrumbs 0.6.0, open source under Apache-2.0. Page of 2026-12-31.</p>
+<p><a href="../../llms.txt">llms.txt</a> <a href="../../llms-full.txt">llms-full.txt</a>
+<a href="../../sitemap.xml">sitemap.xml</a> <a href="https://github.com/mikedconcepcion/memcrumbs">Source</a>
+<a href="https://pypi.org/project/memcrumbs/">PyPI</a></p>
+</footer>
+</body>
+</html>

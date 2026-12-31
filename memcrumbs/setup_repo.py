@@ -19,12 +19,9 @@ import sys
 import time
 from pathlib import Path
 
-from memcrumbs import cmd_setup, indexer, plugins, project as proj, repo_signals as signals, writeset
-from memcrumbs.redact import safe
-from memcrumbs.util import newline_of, posix, read_doc, walk_stat
-
-OFFERS = ("[suggest]                        # turned on with the wiring: skill offers from repeated work (Claude "
-          "Code's transcripts, read locally)\ntranscripts = true\n")
+from memcrumbs import (claude_settings, cmd_setup, doctor, extend, index, plugin_trust, plugins, project as proj,
+                       repo_signals as signals, update, wire)
+from memcrumbs.util import posix, walk_stat
 
 
 class Collect:
@@ -48,14 +45,8 @@ def _interactive(out):
     return not out.json and sys.stdin.isatty() and sys.stdout.isatty()
 
 
-def _flush(out):
-    if out.lines:                                    # what was said so far comes before a question
-        print("\n".join(safe(out.redact, ln) for ln in out.lines), flush=True)
-        out.lines = []
-
-
 def _ask(out, question, default):
-    _flush(out)
+    out.flush()
     try:
         answer = input("%s [%s] " % (question, "Y/n" if default else "y/N")).strip().lower()
     except EOFError:
@@ -95,7 +86,7 @@ def _owner(name, repo):
     projects = proj.all_projects()
     found = proj._by_path(projects, repo)
     if name:
-        p = next((p for p in projects if name in (p.name, p.dir.name)), None)
+        p = next((p for p in projects if name in (p.name, p.home.name)), None)
         if p and not any(r.resolve() == repo for r in p.repos):
             raise SystemExit("memcrumbs: project %s exists for %s; pick another name" % (
                 name, ", ".join(posix(r) for r in p.repos) or "no repo"))
@@ -133,27 +124,22 @@ def init(out, args):
         out(signals.found_line(found))
     else:
         out("already set up: %s (wiki %s)" % (project.name, posix(project.wiki)))
+    plugin_trust.offer(out, project, (lambda q: _ask(out, q, False)) if _interactive(out) else None)
     api = plugins.load(project)
     out(_index(project, api))
     wired = _wire(out, project, repo, args)
     fails, warns = _doctor(project, api)
     out("doctor: %d fail, %d warn%s" % (fails, warns, " (memcrumbs doctor)" if fails or warns else ""))
     out.set(project=project.name, repo=posix(repo), created=fresh, wired=bool(wired), doctor=dict(fail=fails, warn=warns))
-    from memcrumbs import reference
-    reference.after_init(out, _interactive(out))     # once per machine, optional
+    extend.tell("init", out, _interactive(out))
     out(_next(wired, fails))
     return 0
 
 
 def _index(project, api):
-    from memcrumbs.cli import open_store
     t0 = time.time()
-    store, _ = open_store(project)
-    try:
-        stats = indexer.refresh(project, api, store, wait=30)
+    with index.fresh(project, api, wait=30) as (store, stats):
         kinds, nsym, nfiles = store.counts()
-    finally:
-        store.close()
     if "skipped" in stats:
         return "index: %s" % stats["skipped"]
     return "index: %d files, %d docs, %d code symbols in %.1f s" % (nfiles, sum(kinds.values()), nsym, time.time() - t0)
@@ -166,24 +152,7 @@ def _rel(path, repo):
         return posix(path)
 
 
-def _offers(project, on):
-    """Turn skill offers from repeated work on (appending OFFERS) or off (taking out exactly that text). The
-    owner's own `[suggest] transcripts` setting is never touched."""
-    p = project.dir / "memcrumbs.toml"
-    text, info = read_doc(p)
-    nl = newline_of(text)
-    block = nl + OFFERS.replace("\n", nl)
-    if on and "transcripts" not in (project.cfg.get("suggest") or {}):
-        writeset.write_text(project, p, text + ("" if text.endswith(nl) else nl) + block, info, extra=[p])
-        return True
-    if not on and text.endswith(block):
-        writeset.write_text(project, p, text[:-len(block)], info, extra=[p])
-        return True
-    return False
-
-
 def _wire(out, project, repo, args):
-    from memcrumbs import update, wire
     if args.no_wire:
         out("wire: skipped (--no-wire); run memcrumbs init again to wire")
         return None
@@ -193,9 +162,8 @@ def _wire(out, project, repo, args):
     todo = [c for c in plan if c["new"] is not False]
     kept = ["kept %s: %s" % (_rel(c["path"], repo), c["what"]) for c in plan if c["new"] is False]
     names = ", ".join(_rel(c["path"], repo) for c in todo)
-    offers = entry is None and "transcripts" not in (project.cfg.get("suggest") or {})
-    also = ("; and it turns on skill offers from repeated work (Claude Code's transcripts, read locally; memcrumbs.toml "
-            "[suggest] transcripts)" if offers else "")
+    more = [w for w in extend.each("wiring", project) if w] if entry is None else []
+    also = "".join("; and it turns on " + w["also"] for w in more)
     if entry is None:                                # a first wiring: the owner's yes, once
         if not args.yes and not _interactive(out):
             out("wire: not applied. Ask the owner, then run memcrumbs init --yes. It changes %s%s" % (names, also))
@@ -203,9 +171,8 @@ def _wire(out, project, repo, args):
         if not args.yes:
             for c in todo:
                 out("  %s: %s" % (_rel(c["path"], repo), c["what"]))
-            if offers:
-                out("  memcrumbs.toml: skill offers from repeated work (task flows, pipelines): Claude Code's "
-                    "transcripts, read locally; nothing leaves this machine")
+            for w in more:
+                out("  " + w["line"])
             if not _ask(out, "Wire Claude Code?", True):
                 out("wire: not applied (run memcrumbs init again to wire)")
                 return None
@@ -213,14 +180,12 @@ def _wire(out, project, repo, args):
     wire.wire(c, project, repo, targets, apply=True, user_skill=user_skill, allow=allow)
     said = ("wire: Claude Code is wired and current" if not todo else
             "wire: %s %s (undo: memcrumbs init --remove)" % ("updated" if entry else "wrote", names))
-    if offers and _offers(project, True):
-        said += "; skill offers from repeated work: on"
+    said += "".join("; " + w["done"] for w in more if w["on"]())
     out("; ".join([said] + kept))
     return "again" if entry else "first"
 
 
 def _doctor(project, api):
-    from memcrumbs import doctor
     c = Collect()
     doctor.run(c, project, api)
     checks = c.data.get("checks", [])
@@ -239,7 +204,6 @@ def _next(wired, fails):
 
 
 def remove(out, args):
-    from memcrumbs import update, wire
     if args.name:
         project = proj.resolve(args.name)
     else:
@@ -247,8 +211,7 @@ def remove(out, args):
         project = proj._by_path(proj.all_projects(), repos[0])
     if project is None:
         raise SystemExit("memcrumbs: no project is set up here; pass its name: memcrumbs init --remove NAME")
-    from memcrumbs.cli import owner_gate
-    owner_gate(project, args)
+    claude_settings.owner_gate(project, args)
     if args.delete_wiki and not args.yes and not _interactive(out):        # refused before anything changes
         raise SystemExit("memcrumbs: --delete-wiki deletes %s (%d wiki pages, the index, the config). Ask the owner, "
                          "then add --yes" % (posix(project.dir), len(project.wiki_pages())))
@@ -256,8 +219,7 @@ def remove(out, args):
     for repo, targets, _allow, user_skill in update.wired(project):
         wire.wire(Collect(), project, repo, targets, apply=True, remove=True, user_skill=user_skill)
         done.append(posix(repo))
-    if _offers(project, False):
-        done.append("skill offers from repeated work (off)")
+    done += [what for what in extend.each("unwire", project) if what]
     out("unwired: %s" % (", ".join(done) if done else "nothing was wired"))
     out.set(project=project.name, unwired=done, deleted=False)
     if not args.delete_wiki:

@@ -2,6 +2,7 @@
 import os
 import re
 import sys
+import time
 from pathlib import Path
 
 PRUNE = {"node_modules", "__pycache__", "venv", "site-packages", "dist", "build"}
@@ -17,9 +18,26 @@ def utf8_stdout():
             pass
 
 
+_patience = [0.3]                               # seconds that one command waits for closed files, all of them together
+
+
+def _bytes(path):
+    """Windows refuses to open a file in the moment in which another program replaces or scans it, so that is asked again,
+    for 60 ms at most."""
+    for wait in (0.002, 0.008, 0.02, 0.03):
+        try:
+            return Path(path).read_bytes()
+        except PermissionError:
+            if os.name != "nt" or _patience[0] < wait or not os.path.isfile(path):
+                raise
+            _patience[0] -= wait
+            time.sleep(wait)
+    return Path(path).read_bytes()
+
+
 def read_text(path):
     """Decode by BOM (some editors save UTF-16), else utf-8 with replacement. For reading only."""
-    b = Path(path).read_bytes()
+    b = _bytes(path)
     for bom, enc in _BOMS:
         if b.startswith(bom):
             return b[len(bom):].decode(enc, errors="replace")
@@ -29,7 +47,7 @@ def read_text(path):
 def read_doc(path):
     """Read a file we may rewrite: (text, encoding info). `encode_doc` restores the exact bytes, BOM and
     undecodable bytes included, so an edit never changes text it did not mean to touch."""
-    b = Path(path).read_bytes()
+    b = _bytes(path)
     for bom, enc in _BOMS:
         if b.startswith(bom):
             return b[len(bom):].decode(enc, errors="surrogatepass" if enc != "utf-8" else "surrogateescape"), (bom, enc)

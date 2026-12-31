@@ -2,9 +2,11 @@
 facts, symptoms, decision evidence, runbook shape, two-way supersede, near-duplicates, the check baseline."""
 import json
 import os
+import re
 import time
 
-from memcrumbs import project as proj, wire
+from memcrumbs import cmd_setup, commands, project as proj, wire
+from memcrumbs.extras import commands as extras_commands
 from test_cli import ProjectCase, run
 
 
@@ -167,11 +169,27 @@ class Records(ProjectCase):
 class SkillProtocol(ProjectCase):
     def test_skill_says_how_to_work_long_and_knows_the_new_commands(self):
         text = (wire.TPL / "skill.md").read_text(encoding="utf-8")
-        for s in ("Long or risky work", "memcrumbs about", "memcrumbs fact", "SRC-CHANGED", "DESTRUCTIVE",
-                  "--symptom", "{{fact:key}}"):
+        for s in ("Long or risky work", "memcrumbs about", "memcrumbs fact", "SRC-CHANGED", "DESTRUCTIVE", "--symptom"):
             self.assertIn(s, text)
+        self.assertLessEqual(len(text) / 4, 900)       # it is put back into the session after every summary
         import hashlib
         self.assertNotIn("sha256:" + hashlib.sha256((wire.TPL / "skill.md").read_bytes()).hexdigest(), wire.OLD_SKILLS)
         rules = proj.resolve("t")
         from memcrumbs import claude_settings
         self.assertIn("Bash(memcrumbs about:*)", claude_settings.allow_rules(rules))
+
+    def test_what_the_skill_leaves_out_is_in_the_guides(self):
+        skill = (wire.TPL / "skill.md").read_text(encoding="utf-8")
+        guides = {t: run(["guide", t])[1] for t in cmd_setup.GUIDES}
+        self.assertEqual(run(["guide"])[1], guides["wiki"])
+        for topic in guides:
+            self.assertIn("guide %s`" % topic, " ".join(skill.split()))        # the skill says when to ask for each
+        text = " ".join((skill + "".join(guides.values())).split())
+        table = {c.name for c in commands.CORE} | {c.name for c in extras_commands.COMMANDS}
+        self.assertLessEqual(set(re.findall(r"`memcrumbs ([a-z][a-z-]*)", text)), table)      # every one exists
+        for s in ("find --explain", "--kinds def,class", "--grep", "--json", "fact` lists", "bench --add",
+                  "log \"<outcome>\" --skill", "gotcha --hit", "gotcha --add", "plan next", "budget is reached",
+                  "quarantine <page>", "supersede <old>", "{{fact:key}}", "under 300 lines", "memcrumbs:gen NAME",
+                  "never invent a rule", "Never approve for the owner", "SUPERSEDED→page", "UNREVIEWED", "PARKED",
+                  "INSTRUCTION-LIKE", "memcrumbs-review skill"):
+            self.assertIn(s, text)

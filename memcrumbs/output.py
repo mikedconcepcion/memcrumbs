@@ -29,12 +29,22 @@ class Out:
     def __call__(self, line=""):
         self.lines.extend(str(line).split("\n"))
 
+    def restart(self):
+        """Forget what was said and not yet shown."""
+        self.lines, self.data, self.next = [], {}, None
+
     def set(self, **kw):
         self.data.update(kw)
 
     def hint(self, next_cmd):
         """The command to run for more than this output shows (used in the truncation notice)."""
         self.next = next_cmd
+
+    def flush(self):
+        """What was said so far comes before a question."""
+        if self.lines:
+            print("\n".join(safe(self.redact, ln) for ln in self.lines), flush=True)
+            self.lines = []
 
     # ---- rendering
     def _redact_lines(self):

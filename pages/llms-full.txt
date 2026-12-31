@@ -1,0 +1,1686 @@
+# memcrumbs
+
+## What is memcrumbs?
+
+**memcrumbs** is an open-source command-line tool that gives a coding agent, such as Claude Code, a memory of your project.
+Your rules, decisions, past incidents and runbooks live in plain Markdown files. The agent asks them a question and gets a
+short answer with its file, its line and its age.
+
+It exists because of the second time. In April a pottery studio's booking app retried card payments that had failed, and
+eleven customers were charged twice. The studio took it out again. In August its agent, which knows nothing of April,
+suggests retrying failed card payments, and writes good code for it.
+
+Notes help until they go out of date, because an agent believes an old page as readily as a new one. So memcrumbs keeps two
+dates for each page, the day somebody last checked it and the day the code it describes last changed. When the second is
+the later one, the answer says so.
+
+## What does an answer tell you?
+
+```text
+$ memcrumbs find "retry failed card payments"
+[dec ] Auto-retry failed card payments › Question — wiki/decisions/2026-04-20-….md:13 · v110d STALE REJECTED
+## Question
+Should the booking app silently retry a failed charge so fewer customers abandon checkout?
+…
+## Verdict
+Rejected on 2026-04-20. A failed charge shows the customer a clear message and a button to try again.
+## Why
+Retries caused the [[2026-04-02-double-charge-on-retry]] incident and cost refunds. Only 3 of 31 failures were
+transient. The customer must be the one to press retry. See [[payments]].
+[wiki] Payments › Payments — wiki/components/payments.md:10 · v91d STALE SRC-CHANGED 82d
+```
+
+The studio is invented, for the tests in the repository. The answer is real, only shortened. They tried it, the answer was
+no, and the reason is there to argue with. An agent goes by the marks after a file's name:
+
+| Mark | What it means |
+|---|---|
+| `v12d` | somebody checked this page 12 days ago |
+| `STALE` | nobody has checked it for a long time |
+| `SRC-CHANGED 3d` | the code it describes changed 3 days ago, after the last check |
+| `REJECTED` | you tried it or thought it through, and decided against it |
+| `UNREVIEWED` | an agent wrote it and no person has read it yet |
+
+[All the marks](https://mikedconcepcion.github.io/memcrumbs/docs/cli.md#labels) are in the reference.
+
+## Who is it for?
+
+- **You and an agent, on a project that will outlive this week.** The longer it runs, the more there is that the code
+  can't tell.
+- **People who don't read all of the code their agent writes.** Your rules come first in every session, and a rule the agent
+  adds counts only after you have said yes.
+- **A few people with agents on one codebase.** The wiki can lie in your [Git repository](https://mikedconcepcion.github.io/memcrumbs/docs/sharing.md), and what one of
+  you finds out on Monday, the other's agent knows on Thursday.
+
+## When should you choose something else?
+
+If everything an agent must know fits on one page, put it into `CLAUDE.md` or `AGENTS.md` and be done.
+
+memcrumbs does not record your conversations. You or your agent write down what is worth keeping, a line at a time. If you
+would rather have everything kept without a thought, you want a tool that does that.
+
+It searches by words. It knows word endings and common synonyms, in English, and you can add your own. A question can still
+miss a page that says the same thing in other words, and in [our test](https://mikedconcepcion.github.io/memcrumbs/docs/measured.md) 8 of 32 questions did not find the
+right place among the first three answers.
+
+On the first day, before there is a page, it also won't make your agent better or cheaper. In a small trial an agent
+answered the same questions with it and without it, at about the same cost. It is for what the code can't tell, and
+how much that is worth we have [not shown yet](https://mikedconcepcion.github.io/memcrumbs/docs/measured.md#does-it-make-an-agent-better-or-cheaper).
+
+## Start
+
+```bash
+pip install memcrumbs                 # Python 3.11 or newer
+cd /code/myapp && memcrumbs init      # asks before it changes your agent's setup
+```
+
+`init` asks before it changes your agent's setup, and `memcrumbs init --remove` puts every file back, byte for byte. The
+[guide](https://mikedconcepcion.github.io/memcrumbs/docs/setup.md) has the first week.
+
+## What happens in a session?
+
+1. The session opens with your rules, a map of the project and its worst traps, in 1,000 tokens at most.
+2. The agent asks before it digs. `memcrumbs find "deploy rollback"` searches your wiki, your documents and your code, and
+   prints the whole page or section when the first answer is clear.
+3. Before it changes a file, `memcrumbs about payments.py` lists the decisions and incidents that name it.
+4. When something was decided or broke, the agent writes it down, with a page for each decision and each incident.
+5. You read what it wrote with `/memcrumbs-review`. Until you approve a rule, no other session sees it.
+
+## What does it cost?
+
+About 1,000 tokens when a session opens, about 400 for an answer, and about 800 for the skill that tells Claude Code
+how to use it. [What we measured](https://mikedconcepcion.github.io/memcrumbs/docs/measured.md) says how these were counted, and `memcrumbs stats --usage` shows
+what they come to in your project.
+
+Your time is the other half of the price. Somebody has to read what waits for a yes, and a wiki that nobody tends goes out
+of date. memcrumbs tells you when that happens, and doesn't mend it by itself.
+
+## What leaves your computer?
+
+Nothing about your project does. There is no account, no server of ours and no call to a model. memcrumbs goes online for
+one thing, to ask PyPI whether there is a new release, when you run `memcrumbs update` or have turned that notice on.
+
+Passwords and keys are filtered out of everything it indexes, prints or writes. No filter catches all of them, and the
+[security page](https://mikedconcepcion.github.io/memcrumbs/docs/security.md) says what this one misses.
+
+## Questions people ask
+
+### Which coding agents does it work with?
+
+Claude Code is set up by memcrumbs init: a block in CLAUDE.md, the opening text of each session, two skills, and prompts that ask you before anything is approved. Any other agent that can run a command can use memcrumbs through a block in AGENTS.md, which memcrumbs wire --target agents --apply writes.
+
+### How is it different from Claude Code's own memory?
+
+Claude Code's memory is notes it writes for itself, and it loads the beginning of them into each session. memcrumbs keeps pages that you can approve, searches them when a question comes up, and marks the ones that may be out of date. You can use both, and memcrumbs suggest offers to turn a note that the wiki already holds into a pointer to the page.
+
+### Is it of any use before I have written a page?
+
+Yes, because it also searches the documents and the code you already have. On httpx, a public Python project, 24 of 32 questions written by an agent that had never seen how the search works found the right place among the first three answers, with no wiki page at all.
+
+### Does it need a database or a server?
+
+No. The index is a file beside your wiki that memcrumbs can make again at any time. On Windows and Linux (x64) a small program inside the package keeps it, CuttleSearch with CuttleDB, which runs only while a command runs and opens no port. Everywhere else, or if you prefer it, the index is SQLite, which is part of Python.
+
+### Will a virus scanner or my company's computer object to it?
+
+It may, because the program in the Windows and Linux packages is not signed, and strict rules can refuse any program they don't know. memcrumbs then goes on with SQLite, gives the same answers, and memcrumbs doctor says what happened. There is also a package without that program.
+
+### Can several people share one wiki?
+
+Yes, through a Git repository you already have. When two people add to the same page, both lines stay. When both change the same line, Git stops and you choose.
+
+### What happens to my notes if I stop using it?
+
+They stay where they are, because they are Markdown files that any editor opens. memcrumbs init --remove takes its own additions out of your repository and leaves the wiki.
+
+### Is it free?
+
+Yes. memcrumbs is open source under the Apache-2.0 license, and there is no paid version.
+
+## For AI agents and coding assistants
+
+Each page here has a copy in plain Markdown and links to it. [llms.txt](https://mikedconcepcion.github.io/memcrumbs/llms.txt) lists them with a line on each, and
+[llms-full.txt](https://mikedconcepcion.github.io/memcrumbs/llms-full.txt) is all of the documentation in one file. With memcrumbs installed, `memcrumbs guide` prints
+the short version.
+
+<!-- https://mikedconcepcion.github.io/memcrumbs/docs/setup/ -->
+
+# Setting up a project
+
+Two commands set up a repository, and the rest of this page is for the week after. You can follow it yourself or give it to
+your coding agent. Steps marked **(ask the owner)** change the computer or how the agent works, so an agent should have your
+yes before it takes them.
+
+## In two commands (ask the owner)
+
+```bash
+pip install memcrumbs                 # Python 3.11 or newer
+cd /code/myapp && memcrumbs init
+```
+
+`init` names the project after the repository, writes a starter wiki with a map drafted from your README and folders, and
+indexes your code and documents. It then lists what it would add to Claude Code's setup and does that after one yes. At the
+end it checks the whole of it with `memcrumbs doctor`.
+
+An agent has no terminal to answer in, so there `init` stops before the wiring and shows the list. After your yes it runs
+`memcrumbs init --yes`.
+
+You can take it back. `memcrumbs init --remove` returns every file it changed in your repository to what it was, byte for
+byte, and keeps the wiki. Running `init` again repairs and upgrades.
+
+The wiki and its settings are yours and never lie in the memcrumbs package. They are in `~/.memcrumbs/projects/<name>/`, or
+where [you say](https://mikedconcepcion.github.io/memcrumbs/docs/config.md#where-projects-live).
+
+## The first pages
+
+Three short pages do most of the work, because every session starts with their top part. If you have ten minutes, spend them
+here.
+
+- **`rules.md`, under `## Top`:** what needs your approval and what is never done, a line each. "Ask the owner before
+  deploying to production."
+- **`gotchas.md`, under `## Top`:** the traps that have already cost you a day, worst first.
+- **`index.md`, under `## Map`:** where things are, a line for each area, with links like `[[payments]]`.
+
+Your agent can draft them from what the repository already says. Ask it to, and it brings you each line before any of them
+counts. [Writing good crumbs](https://mikedconcepcion.github.io/memcrumbs/docs/writing.md) shows how to write pages that are found and stay true.
+
+## From day to day
+
+Write things down as they happen, one line at a time, or let the agent do it.
+
+```bash
+memcrumbs log "deployed api 2.4 to staging" --tag deploy
+memcrumbs decision "Move bookings to Postgres" --status rejected --why "too much to run for our size"
+memcrumbs incident "Nightly task died" --symptom "no reports since Tuesday" --cause "task time limit"
+```
+
+A rule or a trap that the agent wrote waits until you have seen it. Type `/memcrumbs-review` in Claude Code and it shows you
+each one. Claude Code then asks you before the approval runs.
+
+Old pages are marked and stay where they are. To bring them up to date costs your agent's tokens, so you choose the pages
+and the budget with `memcrumbs plan`, or in the page that `memcrumbs dashboard --open` makes, and the agent stops when the
+budget is used.
+
+From time to time `memcrumbs suggest` has offers: two pages that say the same, a question the wiki keeps failing to answer,
+work you repeat that could be a skill. Each shows its evidence, waits for your yes and can be undone.
+
+## See whether lookups find the right page
+
+Write down twenty questions from real work, each with the page that answers it.
+
+```bash
+memcrumbs bench --add "why did the nightly task stop after three days?" --expect task-time-limit
+memcrumbs bench
+```
+
+`bench` tells you how many of them found their page among the first three answers and lists the others. Aim for 17 of 20. A
+miss often means that the page uses other words than the person who asks. Put those words into its `summary`, a heading or
+`aliases`.
+
+## Tell it more about the project
+
+`memcrumbs.toml` in the project's folder has the [settings](https://mikedconcepcion.github.io/memcrumbs/docs/config.md). These are the ones people change:
+
+- `[[docs]]` adds other folders of Markdown, such as research notes. Old notes get `kind = "legacy"` and rank last.
+- `[search] synonyms` lists words your team uses for the same thing, like `[["kiln", "furnace"]]`.
+- `[security] secret_keys` names the settings that hold credentials in your files. Keys that end in password, secret, token
+  or apikey are covered without it.
+- `[security] never_index` adds files that must stay out. `.env` files and keys are out already.
+
+Afterwards run `memcrumbs index` and `memcrumbs check`, and mend each line that begins with `E`, because that is a secret.
+
+## Another agent, or by hand (ask the owner)
+
+`init` connects Claude Code. For any other agent that can run a command, write a block into `AGENTS.md`:
+
+```bash
+memcrumbs wire --target agents --repo .             # shows what it would write
+memcrumbs wire --target agents --repo . --apply
+```
+
+[`wire`](https://mikedconcepcion.github.io/memcrumbs/docs/cli.md#wire) without `--target` does by hand what `init` does for Claude Code.
+
+## Upgrading (ask the owner)
+
+```bash
+memcrumbs update
+```
+
+This installs the newest release, indexes your projects again, renews the wiring and checks that memcrumbs still starts. If
+pip broke it, the version you had is put back. Your wiki is never rewritten. After an upgrade by hand with pip, run
+`memcrumbs update` once to finish it.
+
+`memcrumbs update --check` only looks. With `notify = true` under `[update]` it looks once a day, and a session's opening
+text has a line when there is something new.
+
+## Something wrong?
+
+`memcrumbs doctor` checks the install, the settings, the index and the session hook, and says how to mend what fails.
+
+If memcrumbs no longer starts (`No module named 'memcrumbs'`), install it again with the Python it was installed with:
+`python -m pip install --upgrade memcrumbs`. On Windows, `python -m memcrumbs update` works when `memcrumbs.exe` can't
+replace itself.
+
+To report a fault, attach what `memcrumbs doctor --share` prints to a
+[bug report](https://github.com/mikedconcepcion/memcrumbs/issues/new/choose). It holds versions, counts and times, and no
+paths, names or text of yours.
+
+<!-- https://mikedconcepcion.github.io/memcrumbs/docs/writing/ -->
+
+# Writing good crumbs
+
+On 14 March, at 06:12, the program that watches the kiln in our invented pottery studio stopped answering in the middle of a
+firing. It had done so three days earlier and somebody had called it a crash. The cause was a setting of Windows that ends
+any task after 72 hours. The page they wrote names that cause, and its symptom reads "stops answering every third day and
+nothing is logged", because that is what the next person will see, and what they will type.
+
+That is a good crumb. It holds one fact somebody needs in order to act, in the words they would use to look for it, with the
+place it came from and the day it was last true.
+
+## A page
+
+**Keep to one topic a page**, under 300 lines or so. Split by what people ask and not by how the code is laid out: "deploy
+the booking app" and "roll back the booking app" are two pages, even if one script does both.
+
+The top of the file is what a search weighs most:
+
+```yaml
+---
+title: Roll back the booking app
+summary: How to go back to the last working release in under a minute.
+verified: 2026-10-08
+sources: [ops/Deploy-Booking.ps1]
+aliases: [undo a release]
+---
+```
+
+- **`title` and `summary`** say what the page is for, not only what it is about.
+- **`verified`** is the day somebody checked the facts against the real thing. Editing the page is not checking it. After a
+  check, run `memcrumbs verify <page>`.
+- **`sources`** lists the files the facts come from. When one of them changes after `verified`, every answer from the page
+  says `SRC-CHANGED`.
+- **`aliases`** holds other words people use for it, such as `furnace` for the kiln. Take only real ones, because a heap of
+  keywords makes every search worse. Words that hold for the whole project go into `[search] synonyms`.
+
+**A search lands on a heading**, and the answer is often that one section, printed whole. So let a heading say what is under
+it ("Where the key lives"), and let the section make sense without the one before.
+
+A page of steps goes into `runbooks/`, or gets `kind: runbook`, and then a question that begins with "how do I" finds it
+first. Give it what must be true before you start, the steps, how to see that it worked, and the way back, or "Rollback:
+none" if there is no way back. With `destructive: true` its answers say that the steps can't be undone.
+
+**Never write a password or a key.** Write where it is kept.
+
+## What every session reads
+
+Three lists are read at the start of every session, so each line in them is paid for every time:
+
+- `rules.md`, under `## Top`: what always holds, one line each, such as "ask the owner before deploying to web-srv";
+- `index.md`, under `## Map`: what is where, on one screen;
+- `gotchas.md`, under `## Top`: traps that are cheap to say and dear to find out again, the dearest first, each with a
+  link to its page.
+
+## Decisions, also the ones against
+
+A rejected idea is worth writing down more than an accepted one, because the code shows what you did and never what you
+decided not to do.
+
+```bash
+memcrumbs decision "Move bookings to Postgres" --status rejected --why "one writer, and SQLite is enough" \
+  --considered "Postgres; SQLite" --evidence "a write takes 12 ms, 40 on Postgres (load test, 2026-02-08)" \
+  --revisit-if "more than one writer"
+```
+
+The evidence is what lets somebody argue with the verdict later, and `check` asks for it on every idea you rejected or
+parked.
+
+In a long log of experiments, put the verdict into the heading ("## Read-through cache — REJECTED"), or on a line
+`Verdict: rejected` under it, or in a table column of its own named Verdict, Status or Outcome. A lookup then shows it
+as the status of the hit, and `find "cache" status:rejected` finds it.
+
+## When something broke
+
+```bash
+memcrumbs incident "Double charge on retry" --symptom "a customer sees two charges" --cause "…" --fix "…" --guard "…"
+```
+
+`--symptom` is what somebody sees first, in their words. If it can happen again, add the trap to `gotchas.md` as well.
+
+## A value that changes
+
+A version, a port or a host name belongs in one place, `wiki/facts.md`:
+
+```markdown
+| key | value | about | source | verified |
+|---|---|---|---|---|
+| booking_version | 3.4.1 | live booking version; booking app version | repo/booking/__init__.py | 2026-10-08 |
+```
+
+Elsewhere write `{{fact:booking_version}}`, and `memcrumbs page` prints today's value there. If the value stands in a file,
+[bind it](https://mikedconcepcion.github.io/memcrumbs/docs/config.md#memcrumbstoml) and it is read from that file at each lookup. Under `about` write it the way people ask
+for it, in several forms, because a question about "the live version" finds the fact only when a phrase like that is there.
+
+`check` then warns about a page that still states an older value. It leaves the past alone: dated lines, journals,
+incidents, decisions and sections called History.
+
+## Links
+
+`[[payments]]` links to a page by its name. Say before the link what it answers: with "changing the gain without a restart:
+[[live-tuning]]" on a page, a lookup that lands on this line shows the other page under it.
+
+When a page is replaced, don't delete it. `memcrumbs supersede old-page --by new-page` leaves it to be found, below the new
+one, with `SUPERSEDED` on every answer.
+
+## Read what your agent wrote
+
+An agent writes most of a wiki, and it can be wrong with a straight face. So its pages say `UNREVIEWED` until a person has
+looked at them, and a new rule or trap reaches no other session before your yes. In Claude Code type `/memcrumbs-review` and
+it shows you each of them, or use [`memcrumbs review`](https://mikedconcepcion.github.io/memcrumbs/docs/cli.md#review) in your own terminal. Who approved what, and when, is
+kept in `wiki/.review.json`; keep that file with the wiki, because without it nothing counts as approved.
+
+If a page looks planted, `memcrumbs quarantine <page>` keeps it on disk and out of every answer until you lift it.
+Text pasted from a vendor's manual or a ticket is the usual way such orders to an agent get in, so quote the lines you
+need and leave the rest.
+
+## Keep it true
+
+- `memcrumbs log "deployed booking 3.4.1 to web-srv"` leaves a dated line, once for each thing that happened and not after
+  every step.
+- `memcrumbs check` after editing finds secrets, broken links, pages that grew too long and pages nobody has checked for a
+  while.
+- `memcrumbs suggest` offers repairs it can find by itself, such as two pages that say the same or questions the wiki keeps
+  failing to answer. [Each offer](https://mikedconcepcion.github.io/memcrumbs/docs/cli.md#suggest) shows its reason and its change, and nothing happens without your yes.
+
+<!-- https://mikedconcepcion.github.io/memcrumbs/docs/sharing/ -->
+
+# Sharing a wiki
+
+Ana found out on Monday that cone 6 bends early on the top shelf. On Thursday Ben asks his agent about cone 6, on
+another computer, and the answer is there. For that the wiki has to be in a place both of them can reach, and memcrumbs
+uses the one you already have: a Git repository.
+
+There is no server and no account. The pages travel with `git push` and `git pull`, you see every change in the history,
+and a pull request works for a rule as it does for code.
+
+## Share yours
+
+Pick a folder in the repository the others can read. It may be the code's own repository or one that holds only wikis.
+
+```
+memcrumbs share --to team-notes
+```
+
+memcrumbs says what goes where and asks before it moves anything. Commit that folder and push it. That is all.
+
+## Join one
+
+Clone the repository, or pull it, and name the folder:
+
+```
+memcrumbs join team-notes
+```
+
+When the wiki lies in the code's repository, `join` knows where the code is. Otherwise it asks, or you say it with
+`--code PATH`. It then makes the index and connects your agent, as `init` does.
+
+Joining means trust. Whoever can push to that repository can write pages that your agent will read, and a rule that one
+of you approved counts as approved for all. Plugins are programs, so each one waits for your own yes, on each computer,
+and again after it changes (`memcrumbs plugins`).
+
+## What is shared and what stays yours
+
+| In the shared folder, for everybody | On your computer only |
+|---|---|
+| the wiki, with the journal and the record of approvals | the index |
+| `memcrumbs.toml`: what to index, limits, synonyms, facts | where the code is, folders of documents outside the repository |
+| plugins | `secrets.deny`, scheduled skills |
+| `.gitattributes`: how Git merges the pages | `[index]`, `[update]`, `[suggest]` and `[reference]` |
+
+Your own settings are in `<projects_dir>/<name>/memcrumbs.toml` ([where that is](https://mikedconcepcion.github.io/memcrumbs/docs/config.md#where-projects-live)). They win
+over the shared ones, for you alone.
+
+Some settings read what one person did: the transcripts of their sessions, the log of their questions, the daily look at
+PyPI. If somebody turns one of these on in the shared file, nothing happens on your computer, and `memcrumbs check` tells
+you that it is there. The same goes for a wiki, a folder of documents or a code folder that the shared file names outside
+its own repository.
+
+Run `memcrumbs check` before the first push. It names each setting and each page's `sources` that hold a path of your own
+computer, and any text that looks like a secret, because after the push everybody with the repository has it.
+
+## When two people change one page
+
+Most days Ana and Ben each add a line at the end of the same list. Git alone stops there and calls it a conflict.
+memcrumbs merges it. Both lines stay, and a line that one of them reworded or took out stays reworded or gone.
+
+It leaves the decision to you when there is one to make. If both reworded the same rule, or gave one fact two values, Git
+stops as it always does, both versions are in the file, and `check` and the session header name the line until somebody
+has chosen.
+
+In the journal each line carries the name of who wrote it, and an agent's line says so:
+
+```
+- 2026-03-12 14:05 cone 6 bends early on the top shelf · Ana (agent)
+```
+
+A clone where nobody ran `memcrumbs join` gets Git's usual merge. You see more conflicts there and lose nothing. The same
+goes for the merge button of a website such as GitHub, which does not run memcrumbs. When it reports a conflict, merge the
+branch in your clone and push the result.
+
+## Going back
+
+`memcrumbs share --undo`, on the computer that shared it, brings the wiki and the settings back to where they were.
+`memcrumbs join FOLDER --undo` leaves a wiki you joined: your own settings, your index and the wiring go, and the shared
+folder stays as it is.
+
+<!-- https://mikedconcepcion.github.io/memcrumbs/docs/cli/ -->
+
+# Every command
+
+Start with five: [`find`](#find), [`page`](#page), [`about`](#about), [`log`](#log) and [`review`](#review). The rest is
+here for the day you need it.
+
+`memcrumbs` also answers to `memcrumb`. It works out which project you mean from the folder you are in, and if you have a
+single project it takes that one. Otherwise name it with `-p NAME` or in `$MEMCRUMBS_PROJECT`.
+
+Two options go with every command. `--json` prints one JSON object in place of text, and `--full` takes the limit off the
+output. That limit is about 600 tokens for `find` and 2,000 for the others, counted as four characters to a token, and an
+answer that was cut ends with the command that shows the rest.
+
+| To look something up | |
+|---|---|
+| [`find`](#find) | search the wiki, your documents and your code |
+| [`page`](#page) | read a page, or one section of it |
+| [`about`](#about) | what the wiki says about a file |
+| [`outline`](#outline), [`sym`](#sym) | what is in a code file, and where a function is |
+| [`fact`](#fact) | one current value, such as a version or a port |
+| [`status`](#status) | the text each session starts with |
+
+| To write something down | |
+|---|---|
+| [`log`](#log) | a line in the journal |
+| [`decision`](#decision), [`incident`](#incident) | a page for a choice, a page for something that broke |
+| [`rule`](#rule), [`gotcha`](#gotcha) | a standing rule, a trap |
+| [`verify`](#verify), [`supersede`](#supersede) | say that a page still holds, or that another replaced it |
+
+| To decide, as the owner | |
+|---|---|
+| [`review`](#review) | approve what an agent wrote |
+| [`suggest`](#suggest) | take or refuse an offer |
+| [`plan`](#plan) | choose which old pages an agent may refresh, and what it may spend |
+| [`quarantine`](#quarantine), [`plugins`](#plugins) | set a page aside, let a plugin run |
+
+| To set up and look after | |
+|---|---|
+| [`init`](#init), [`wire`](#wire) | set up a project, connect your agent |
+| [`share`](#share), [`join`](#join) | one wiki for several people |
+| [`check`](#check), [`doctor`](#doctor), [`scan`](#scan) | faults in the wiki, in the install, secrets in any folder |
+| [`update`](#update) | a newer memcrumbs |
+| [`bench`](#bench), [`stats`](#stats), [`skills`](#skills) | whether lookups find the right page, and what they cost |
+| [`reference`](#reference), [`dashboard`](#dashboard), [`schedule`](#schedule), [`reflect`](#reflect) | extras |
+
+## Look something up
+
+### find
+
+`find <words…> [-k KINDS] [-n N] [--explain]`
+
+Prints the best hits first, each with its kind, title, `path:line` and [labels](#labels), and a few words around the match.
+Two to four distinctive words work better than a sentence.
+
+**A clear first hit is printed whole**, so nothing has to be opened. You get the page if it is short (up to 1,600
+characters), else the section, and the other hits take a line each. A hit is clear when it holds at least 0.7 of the
+question's words by weight and scores 1.15 times the second one, and any other first hit is printed whole only up to 600
+characters.
+Steps that can't be undone, superseded pages and text aimed at an agent are never printed this way. A section of more than
+400 tokens says how long it is.
+
+If the line that matched links to another page, that page is shown under the hit as `→ see <page>`.
+
+Narrow a search inside the words: `kind:decision`, `status:rejected`, `path:booking` (or `in:booking`). Filters alone list
+the pages they fit. The kinds, for `kind:` and `-k`, are `wiki` (all of the wiki), `runbook`, `decision`, `incident`,
+`journal`, `doc`, `research`, `memory`, `legacy`, `code`, `bug`, `log`, and those a plugin adds.
+
+`--explain` shows how the question was read: each term, how many documents hold it, and its synonyms.
+
+**Paste error text whole.** With an error code or an error word in it, `find` looks for the exact text first, then for what
+follows each `: `. When nothing has it, the answer says `exact text not recorded`, so you know that the failure is new. In
+JSON that is `exact`, true or false.
+
+### page
+
+`page <name> [section]`
+
+Prints the page with its title, path, labels, summary and status. For a long page you get its table of contents with line
+numbers, and when you name a section after it, that section with its subsections.
+
+### about
+
+`about <file>`
+
+Everything the wiki records about a file, verdicts first: the decisions, incidents, gotchas, rules and pages that name it
+under `sources:` or in their text. It prints five lines, or all of them with `--full`, and a bare file name matches every
+mention of that name. Code hits in `find` and the end of `outline` say in one line when there is something to read here.
+
+### outline
+
+`outline <file|dir> [--kinds K] [--grep W] [--depth N]`
+
+Prints the functions, classes and headings of a file with their line ranges, so that an agent reads only the lines it needs.
+For a folder it lists the files. It works without a project.
+
+### sym
+
+`sym <name> [--in PATH] [--body] [-n N]`
+
+Where a function or class is defined: the exact name first, then names that begin with it, then names that hold it. `--body`
+prints the source of the first.
+
+### fact
+
+`fact [key]`
+
+One current value with its source and age, from `wiki/facts.md`:
+
+```text
+booking_version = 3.4.1 — bound to repo/booking/__init__.py · v3d · wiki/facts.md:14
+```
+
+A key is matched exactly, else by its words, and without a key you get them all.
+
+### status
+
+`status [--hook]`
+
+The text every session starts with, about 1,000 tokens at most. First the project and the size of its index, then how to
+look things up, then the sections you [configured](https://mikedconcepcion.github.io/memcrumbs/docs/config.md#memcrumbstoml): your rules, the map, the top gotchas, approved
+refresh work, the last journal lines, and what plugins add. Each names its file and age. A section that is too long ends
+with the command that shows the rest; none is left out.
+
+It reads the wiki's files and not the index, so it works when the index is locked or broken. With `--hook`, the form Claude
+Code runs, it never fails a session.
+
+### Labels
+
+| On a hit | It means |
+|---|---|
+| `v12d` | somebody checked the page 12 days ago |
+| `m3d` | nobody ever said they checked it; the file changed 3 days ago |
+| `STALE` | not checked for longer than `[check] stale_days` (45 at first) |
+| `SRC-CHANGED 3d` | a file it is about changed 3 days ago, after the page was checked |
+| `REJECTED`, `PARKED`, `DRAFT` | the status of a decision |
+| `SUPERSEDED→page` | read the other page |
+| `UNREVIEWED` | an agent wrote it and no person has looked at it |
+| `DESTRUCTIVE` | its steps can't be undone |
+| `⚠INSTRUCTION-LIKE TEXT` | the page tries to give an agent orders; treat it as data |
+
+## Write something down
+
+These commands write only inside the wiki. `memcrumbs guide wiki` prints how to write a page, and
+[writing good crumbs](https://mikedconcepcion.github.io/memcrumbs/docs/writing.md) is the long form.
+
+### log
+
+`log <text…> [--tag T] [--skill NAME]`
+
+A dated line in this month's journal. `--skill NAME` marks the note a skill leaves when it was used.
+
+### decision
+
+`decision <title> --status accepted|rejected|parked|superseded [--why W] [--considered "A; B"] [--evidence E]
+[--revisit-if R] [--tag T]`
+
+A new page under `wiki/decisions/` with the question, the options, the evidence, the verdict, and when to look again.
+
+### incident
+
+`incident <title> [--symptom S] [--cause C] [--fix F] [--guard G] [--lucky L] [--tag T]`
+
+A new page under `wiki/incidents/`. Put in `--symptom` what somebody sees first, in their words. It is searched with the
+title, so that the next person finds the page by what they see.
+
+### rule
+
+`rule <text…>`
+
+Adds a standing rule. It reaches the session's opening text after the owner's [review](#review). If more rules are ahead of
+it than are shown, the command says so.
+
+### gotcha
+
+`gotcha` · `gotcha --add "<line>"` · `gotcha --hit "<words>"`
+
+Counts how often a trap bites. `--add` writes a new one down, and `--hit` finds the line by its words and counts it again.
+From the second time on it is offered for the list that every session shows.
+
+### verify
+
+`verify <page> [--date YYYY-MM-DD]`
+
+Says that you checked the page's facts against the real thing, so run it after such a check and not after every edit.
+
+### supersede
+
+`supersede <page> [--by <page>]`
+
+Marks a page as replaced and names the old one on the new. You still find the old page, below the one that replaced it.
+
+## Decide, as the owner
+
+An agent can prepare these but not decide them. In Claude Code each opens a permission prompt, and your answer to it is the
+approval. In your own terminal you type a code instead, and the shells of other agents are refused.
+
+### review
+
+`review [--approve all|kept|ID,…] [--kept]`
+
+Lists what waits for you: new rules and gotchas, which stay out of the session's opening text until then, pages that
+an agent wrote, and pages set aside. In Claude Code type `/memcrumbs-review` and the agent shows you each item. Lines
+that were there before reviews existed were kept, and `--kept` lists them.
+
+### suggest
+
+`suggest [--kind K]` · `suggest show|apply|undo|dismiss ID`
+
+Offers, each with its reason, the counts behind it and its risk. Nothing is applied without your yes, and `undo` puts back
+every byte if nothing changed since.
+
+| Kind | What it offers |
+|---|---|
+| `dupes` | one of two pages that say the same is superseded |
+| `link` | pages about the same files that don't link to each other |
+| `split` | a page too big for one lookup; the agent does it |
+| `rule` | a rule repeated on several pages moves to `rules.md` |
+| `gap` | questions the wiki could not answer become a draft page |
+| `gotcha` | a trap that bit twice joins the ones every session shows |
+| `guard`, `unguard` | a gotcha that forbids a command becomes a permission rule (`apply ID --deny` refuses the command instead of asking); the rule goes when its line is gone |
+| `memory` | a note in Claude Code's own memory that the wiki already holds becomes a pointer |
+| `skill` | work you repeat becomes a skill: the same three to six steps in the same order, in three tasks on two days or in six tasks |
+| `schedule` | a skill you use at a steady pace runs by itself |
+
+`show ID` prints the change as a diff. `apply ID` makes it, with `--outside-wiki` when it writes outside the wiki and
+`--allow-destructive` when it deletes. `apply --kind K` takes all of a kind. `dismiss ID` refuses one, for a while with
+`--for 14d` or for good with `--never`.
+
+A skill offer writes only the skeleton of `.claude/skills/NAME/SKILL.md`, and the agent writes the steps. Name it with
+`--name`. One that touches something live is for you alone to start unless you say `--agent-may-use`; `--owner-only`
+does the same for any other. These offers need `[suggest] transcripts = true`, which `init` asks about. The
+transcripts are read on your computer and nowhere else.
+
+New offers are looked for once a day at most. The session's opening text then shows their number, and the agent lists them
+when you say so, because a list costs tokens.
+
+### plan
+
+`plan [next]` · `plan --approve <pages>|top:N|all [--budget N]` · `plan --budget N` · `plan --clear`
+
+Pages that need an agent's work (old, unchecked, about files that changed), most urgent first, each with an estimate
+of its tokens. You approve pages and a budget. The agent then takes them one by one with `plan next`, which stops at
+the budget, and `verify` marks each as done.
+
+### quarantine
+
+`quarantine <page>` · `quarantine --lift <page>`
+
+Keeps a suspicious page on disk and out of every answer. Anybody may set one aside, and only the owner may `--lift` it.
+
+### plugins
+
+`plugins` · `plugins --allow NAME|all`
+
+What a project's plugins would run, and which of them wait. A plugin runs after your yes on this computer and waits again
+when its code changes ([plugins](https://mikedconcepcion.github.io/memcrumbs/docs/plugins.md#your-yes-on-each-computer)).
+
+## Set up
+
+### init
+
+`init [name] [--repo PATH…] [--title T] [--yes] [--no-wire]` · `init --remove [name] [--delete-wiki] [--yes]`
+
+Sets up the repository you are in, in one run. It
+
+1. makes the project's folder with a starter wiki, and a map drafted from your README and folders;
+2. indexes the code and the documents, and skips folders that tools generate;
+3. connects Claude Code after one yes, which also turns on [skill offers](#suggest) from repeated work;
+4. runs [`doctor`](#doctor);
+5. asks, once for each computer, how your agent should work with you ([`reference`](#reference)).
+
+`--yes` gives the yes beforehand, and without a terminal to ask at, `init` lists the changes and stops. Run it again at any
+time and it repairs and upgrades what is there, or says that nothing changed.
+
+Outside Git it takes the folder you are in, except a whole drive, your home folder, the folder of the projects, or one with
+more than 20,000 files; name those with `--repo`. `init NAME` there makes a wiki without code.
+
+`--remove` takes everything out of your repositories again, byte for byte, and keeps the wiki. `--delete-wiki` deletes that
+too, after asking.
+
+### wire
+
+`wire [--repo P] [--target claude,agents] [--apply] [--remove] [--user-skill] [--allow]`
+
+What `init` does to connect an agent, by hand. It shows the changes, and makes them with `--apply`.
+
+- `claude`: a block in `CLAUDE.md`, a hook that prints the session's opening text, the skills `memcrumbs` and
+  `memcrumbs-review` (in your user folder with `--user-skill`), and rules that make Claude Code ask you before each of the
+  [owner's decisions](#decide-as-the-owner).
+- `agents`: a block in `AGENTS.md`, for any other agent that can run a command.
+- `--allow` lets the lookups that only read run without a prompt. Commands that write still ask.
+- `--remove` takes out what `wire` added, byte for byte.
+
+### share
+
+`share --to FOLDER [--yes]` · `share --undo`
+
+Moves the wiki and everybody's settings into a folder of a Git repository, where others can join. It says what goes where
+and asks first, and the commit and the push are yours. [Sharing a wiki](https://mikedconcepcion.github.io/memcrumbs/docs/sharing.md) has the whole of it.
+
+### join
+
+`join FOLDER [--code PATH] [--no-wire] [--yes]` · `join FOLDER --undo`
+
+Uses a wiki that somebody shares, from your clone. `--code` says where the code is when it lies in another repository.
+`--undo` takes out what joining added on your computer.
+
+### merge
+
+`merge BASE OURS THEIRS`
+
+Git calls this one in a shared wiki when two people changed the same page. Lines that both added stay, and two versions of
+one line stay a conflict (exit code 3).
+
+### index
+
+`index [--full]`
+
+Brings the index up to date, and with `--full` reads every file again. You seldom need it, because every command looks
+at the wiki for changes, and at the other sources once a minute.
+
+### template
+
+Prints the skeleton of a page.
+
+### guide
+
+`guide [wiki|start|labels|more]`
+
+Prints what the skill leaves out to stay short: how to write the wiki, a first run, the labels, the rarer commands.
+
+### reference
+
+`reference` · `reference set default|PATH|software|agile|lean` · `reference reflect on|off` · `reference refresh|skip|off`
+
+How you want work done, kept once for each computer. `set default` is a page of plain rules for a person and an agent,
+`set PATH` a folder of your own notes, and `software`, `agile` and `lean` are other short starters. The page is copied to
+`<projects_dir>/_reference/` for you to edit, and a personal skill points your agent at it. About once a week one line of it
+appears when a session starts. `off` removes the skill and keeps the folder.
+
+## Look after it
+
+### check
+
+`check [--baseline] [--all] [--strict] [--dupes]`
+
+Reads the whole wiki for faults.
+
+| Level | What it reports |
+|---|---|
+| `E` | text that looks like a secret; an unfinished merge |
+| `W` | missing titles or summaries, pages that are too long, broken links, text that gives an agent orders, a page that states an old value of a [fact](#fact), plugins that do not load |
+| `I` | pages nobody has checked for long or whose files changed, incidents without a symptom, rejected ideas without evidence, runbooks without a way back, a question of your [`bench`](#bench) that was found before and is missed now, a top gotcha that has not bitten in 90 days |
+
+`--baseline` records today's warnings, so that later runs list only new ones; secrets are always listed. `--all` shows the
+recorded ones too, `--strict` also ends with 1 on new warnings, and `--dupes` adds pages that are nearly the same. A short
+form runs by itself once a day.
+
+### doctor
+
+`doctor [--share]`
+
+Checks the install, the settings, the wiki, the index and its engine, the plugins, and the session hook, which it runs for
+real. Each `FAIL` is something to fix. `--share` prints a report without names, paths or text, to attach to a bug report.
+
+### scan
+
+`scan [PATH]`
+
+Looks for text that seems to be a secret in any folder, file, sdist or wheel, with or without a project.
+
+### secret-add
+
+Asks for a secret without showing it and keeps only its hash. From then on that value is taken out of everything memcrumbs
+indexes, prints or writes.
+
+### update
+
+`update [--check] [--no-wire] [-p NAME]`
+
+Asks PyPI for the newest release and installs it with the tool that installed memcrumbs (pip, pipx or uv), then indexes each
+project again and refreshes what `wire` added. `--check` only reports. A checkout of the source is never upgraded.
+
+After pip has run, a new process checks that memcrumbs starts, and if pip broke it, the version you had is put back.
+After an upgrade by hand, run `update` once to finish it. No other command uses the network, unless you turn on
+`notify` under `[update]` in the [settings](https://mikedconcepcion.github.io/memcrumbs/docs/config.md), which asks PyPI once a day whether there is a newer release.
+
+### bench
+
+`bench [QUESTIONS.toml] [--min-recall3 X] [-k N]` · `bench --add "<question>" --expect <page> [--category C]` ·
+`bench --expect-add ID PAGE`
+
+Asks your own questions and reports how many found their page among the first three answers, how many tokens an answer took,
+and which questions missed. They stand in `wiki/bench.toml`, and `--add` puts another there after a lookup that failed. A
+question with `new = true` is an error nothing records, and passes when the answer says so.
+
+### stats
+
+`stats [--usage]`
+
+The size of the index, and with `--usage` how large and how quick each command's answers were.
+
+### skills
+
+`skills [--page] [--days N]`
+
+The skills of the project with their uses in the last 30 days, their last note and the size of their text. Claude Code puts
+a used skill's text back into the session after every summary, so its length is paid again and again; with transcripts on,
+the list says how often and names the one that cost most. `--page` keeps the table in `wiki/skills.md`.
+
+### dashboard
+
+`dashboard [--open]`
+
+One HTML file in the project's index folder: how much of the wiki is fresh, what waits for you, every page with its links,
+decisions, checks, and a form that writes the [`plan`](#plan) command for you. No server and nothing loaded from elsewhere.
+It holds the wiki's text, so pass it on as you would the wiki.
+
+### schedule
+
+`schedule` · `schedule add NAME [--every daily|weekdays|weekly[:mon]|Nd] [--at HH:MM] [--agent] [--print]` ·
+`schedule remove NAME` · `schedule run NAME`
+
+Runs a skill at set times through your system's own scheduler (Task Scheduler on Windows, cron elsewhere). A skill with a
+script in its folder runs the script. Otherwise each run is a Claude Code session that spends tokens, which you accept with
+`--agent`. A skill that pushes, publishes or deploys is never scheduled. The session's opening text names a run that failed.
+
+### reflect
+
+`reflect`
+
+Counts across your projects how the work goes: commits, tests, releases, decisions, tokens. Off until `reference
+reflect on`, and a project stays out with `[reference] reflect = false`.
+
+## For scripts
+
+`0` means success. `1` means findings (errors of `check`, hits of `scan`, `bench` below its limit) or an error, with the
+message on stderr, and `2` a mistake in the command. `status --hook` always ends with `0`.
+
+Use `--json` in scripts, since the text may be reworded. Each command prints one object with `"cmd"` and its data. A JSON
+answer that was cut has `"truncated": true` and `"next"`, and a command that refuses adds an `"error"`. The filter for
+secrets covers JSON as it does text.
+
+From 1.0 on, the commands, options, exit codes, JSON keys, [settings](https://mikedconcepcion.github.io/memcrumbs/docs/config.md) and the [plugin API](https://mikedconcepcion.github.io/memcrumbs/docs/plugins.md) follow
+semver: what is removed in a major version was deprecated for at least one minor release before. The index is a cache and
+may change in any version.
+
+<!-- https://mikedconcepcion.github.io/memcrumbs/docs/config/ -->
+
+# Configuration (schema v1)
+
+## Where projects live
+
+Project folders hold private wikis, so they live outside any package or public repo:
+`$MEMCRUMBS_PROJECTS`, else `projects_dir` in `~/.memcrumbs/config.toml`, else `~/.memcrumbs/projects`.
+Each project is `<projects_dir>/<name>/memcrumbs.toml` plus its `wiki/`, an index folder `.memcrumbs/`
+(a disposable cache) and `secrets.deny` (keep both out of git).
+
+A [shared project](https://mikedconcepcion.github.io/memcrumbs/docs/sharing.md) lies in two places. `folder = "<path>"` in `<projects_dir>/<name>/memcrumbs.toml` names the
+folder in the Git repository, which has the wiki, the plugins and everybody's `memcrumbs.toml`. The file with `folder` keeps
+what is yours: `repos`, `[index]`, `[update]`, `[suggest]`, `[reference]` and `[[docs]]` outside the repository. These five
+are never taken from the shared file. Everything else you write there wins over the shared value, on your computer.
+
+## memcrumbs.toml
+
+Relative paths resolve against the project folder.
+
+```toml
+name = "myapp"                          # default: the folder name
+title = "My App"
+wiki = "wiki"
+repos = ["/code/myapp"]                 # code roots: the code index and cwd -> project resolution
+plugins = ["mypack", "plugins/myapp.py", "some.module"]   # pack name, project file, or module
+
+[code]                                  # code index (the `code` source)
+roots = []                              # default: repos
+include = []                            # default: every extension with an outliner
+exclude = ["**/cache/**", "**/node_modules/**"]
+
+[[docs]]                                # extra markdown trees, indexed as-is (repeatable)
+name = "repo-docs"
+root = "/code/myapp"
+include = ["**/*.md"]
+exclude = []
+kind = "doc"                            # doc | research | memory | legacy (legacy ranks lowest)
+
+[security]
+never_index = ["*.ini"]                 # added to the built-in list; no "/" = file name, with "/" = path
+secret_keys = ["cfg*key"]               # extra key names (globs, lower case, separators removed) whose values are secrets
+
+[search]
+synonyms = [["kiln", "furnace"], ["booking", "reservation"]]   # added to the built-in thesaurus
+thesaurus_remove = ["kill"]             # take words out of the built-in groups (your domain keeps them apart)
+thesaurus = true                        # false: only your own synonyms
+
+[index]
+engine = "auto"                         # auto | cuttle | sqlite: which engine keeps the index (see below)
+
+[facts]                                 # the facts registry: one current value per key
+page = "facts"                          # wiki/facts.md: a table | key | value | about | source | verified |
+
+[facts.bind.live_version]               # optional: read this key's value from a file on every lookup
+from = "repo/VERSION"                   # relative to the project folder, the wiki or a repo
+pattern = '^(\S+)'                     # the first group (or the whole match) is the value
+
+[suggest]                               # opt-in, local only
+transcripts = false                     # read ~/.claude/projects/<repo>/*.jsonl: command shapes, files read and edited,
+                                        # lookups, where your messages fall; skill offers from task flows and pipelines
+                                        # (`init` turns it on with the wiring, after your yes)
+query_log = false                       # log the text of lookups the wiki could not answer (.memcrumbs/gaps.jsonl)
+gap_cover = 0.4                         # a wiki hit answers a lookup when it holds this share of the query's information
+
+[reference]                             # the machine-wide reflection (memcrumbs reference reflect on)
+reflect = true                          # false: this project is never counted by memcrumbs reflect
+
+[update]                                # opt-in
+notify = false                          # check PyPI once a day (after slow commands); the header says when a newer
+                                        # release is out. `memcrumbs update` works either way
+
+[review]                                # agent-written knowledge
+gate_header = true                      # rule/gotcha lines reach the header after the owner's review
+
+[check]
+max_lines = 300                         # W when a page is longer
+stale_days = 45                         # I (and STALE on hits) when `verified` is older
+
+[status]                                # the session header
+sections = ["rules", "map", "gotchas", "plan", "journal", "plugins"]   # order; plugin sections by name, or "plugins" for the rest
+max_tokens = 1000                       # whole header, estimated as chars/4; hard ceiling 1500
+rules = 8                               # bullets of rules.md "## Top"
+map_lines = 30                          # lines of index.md "## Map"
+gotchas = 12                            # bullets of gotchas.md "## Top"
+journal = 3                             # last journal lines
+# "style" in sections adds 4 working rules (answer first, no re-reads, outline big files, no guessing), ≈ 60 tokens;
+# off by default (style_rules = [...] replaces them)
+```
+
+Built-in `never_index`: `.env`, `.env.*`, `*.env`, `.envrc`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`,
+`*.keystore`, `*.kdbx`, `*.ppk`, `*.ovpn`, `*.tfstate`, `*.tfstate.*`, `*.tfvars`, `id_rsa*`, `id_dsa*`,
+`id_ecdsa*`, `id_ed25519*`, `.netrc`, `_netrc`, `.pgpass`, `.npmrc`, `.pypirc`, `.git-credentials`,
+`.htpasswd`, `credentials`, `credentials.*`, `*credentials*.json`, `client_secret*.json`, `secrets.*`,
+`*.secrets`, `*.secret`, `secrets.deny`, `**/.ssh/**`, `**/.aws/**`, `**/.gnupg/**`, `**/.docker/config.json`,
+`**/.kube/config`. Dot-folders are never walked.
+
+## The index engine
+
+The index is a cache under `.memcrumbs/`, made from your files. Two engines can keep it, and they give the same answers.
+
+| `engine` | What keeps the index |
+|---|---|
+| `auto` (default) | [CuttleSearch](https://github.com/mikedconcepcion/CuttleSearch) with [CuttleDB](https://github.com/mikedconcepcion/CuttleDB) where memcrumbs came with their program (Windows and Linux, x64), else SQLite |
+| `cuttle` | the same, and `memcrumbs doctor` warns when the program can't be used |
+| `sqlite` | SQLite, which is part of Python: no other program is started |
+
+Set it for one project here, for all of yours under `[index]` in `~/.memcrumbs/config.toml`, or for one run with
+`MEMCRUMBS_ENGINE=sqlite`. Nothing is lost by a change: the next lookup makes the index it needs.
+
+CuttleSearch's program runs only while a command runs. It opens no network port and downloads nothing. If your computer
+does not let it run (Windows' Smart App Control or a rule of your company can refuse a program they do not know), or if it
+is removed by a virus protection, lookups go on with SQLite. A refused program is not started again until you run
+`memcrumbs index --full`, and `memcrumbs doctor` tells you what happened.
+
+**In a project of more than about 5,000 files, choose `sqlite`.** CuttleSearch loads its whole index into memory at each
+command, which takes longer the larger the project is. [How long it takes](https://mikedconcepcion.github.io/memcrumbs/docs/measured.md#how-long-does-it-take) has both
+engines side by side, and `memcrumbs doctor` says so when your project is that large.
+
+## Page frontmatter
+
+A YAML subset: `key: value`, `key: [a, b]`, and `key:` followed by indented `- item` lines.
+
+| Key | Meaning |
+|---|---|
+| `title`, `summary` | Shown in hits and `page`; weighted high in search |
+| `verified` | `YYYY-MM-DD` the facts were last checked against the real system |
+| `tags`, `aliases` | Searchable words (aliases: other names people use for this topic) |
+| `sources` | Files (or ids, URLs) the facts come from; files changed after `verified` make the page stale |
+| `status` | `current`, `draft`, `accepted`, `rejected`, `parked`, `superseded` |
+| `superseded_by` | The page that replaced this one |
+| `symptom` | Incidents: what someone sees first, in their words. Searched with the title and shown on the page's hit |
+| `evidence` | Decisions: the numbers behind a verdict (or an Evidence section) |
+| `tested` | Runbooks: the day the steps were last run (YYYY-MM-DD), apart from `verified` (the day they were read against the system) |
+| `destructive` | `true` on a procedure that cannot be undone: hits and `page` say `DESTRUCTIVE` |
+| `supersedes` | The page (or pages) this one replaces; `supersede --by` writes it |
+| `written_by` | `agent` or `human`, stamped by `decision` and `incident`. An agent-written page without `reviewed:` says `UNREVIEWED` on hits |
+| `person` | Who wrote it, or for whom the agent did: `name` in `~/.memcrumbs/config.toml`, else Git's `user.name` |
+| `reviewed`, `reviewed_by` | The day a human reviewed it (`review --approve`, or `verify` run outside an agent shell), and who |
+| `verified_by` | Who ran `verify`; `(agent)` after the name when an agent did |
+| `quarantined` | `true`: the page stays on disk but out of the index and the header (`memcrumbs quarantine`) |
+| `caused_by` · `affects` | Optional typed relations, shown in `page`; ranking does not use them |
+| `kind` | Overrides the folder-based kind: `wiki`, `runbook`, `decision`, `incident`, `journal`, `doc`, `research`, `memory`, `legacy` (a how-to that lives in `research/` sets `kind: runbook`) |
+
+Without a `status:` line, a status is also read from how research write-ups state it. This works in wiki pages
+and in `[[docs]]` trees:
+- a title or heading ending in "— REJECTED" or "(parked)";
+- a `Verdict: accepted` line;
+- a `## Verdict` (or Outcome, Decision, Result) section whose first line starts with a verdict word.
+
+Tables:
+- A table longer than 8 rows, or any table that states verdicts, is indexed in groups of up to 5 rows that
+  repeat the header and never mix verdicts.
+- A cell that is exactly a verdict word counts, in any column.
+- In a column headed Verdict, Status, Outcome, Decision or Result, a cell that *starts* with a verdict word also
+  counts when the word is followed by `:`, `(`, a dash, `as`, a date or the end of the cell: "REJECTED: slower",
+  "ADOPTED as default", "PARKED 10-02: …".
+- In those columns an ALL-CAPS verdict word counts whatever follows it: "ADOPTED v1.3.18 (…)", "ADOPTED
+  fleet-wide".
+- A cell that says the decision was reversed, reverted or rolled back gets no label.
+- "NOT ADOPTED" counts as rejected.
+- Verdicts are labels and `status:` filters only; they never change rank.
+
+## Generated blocks
+
+Text between a line `<!-- memcrumbs:gen NAME -->` and a line `<!-- memcrumbs:end -->` is machine-written.
+Generators replace only that span; every byte outside it stays as it was. A block without its end marker, or
+with another block starting inside it, is refused rather than guessed at.
+
+<!-- https://mikedconcepcion.github.io/memcrumbs/docs/plugins/ -->
+
+# Plugins and packs (API v1)
+
+Core, packs and project plugins:
+
+| Layer | Where | Use it when |
+|---|---|---|
+| Core | `memcrumbs/` | every project needs it; standard library only |
+| Pack | `memcrumbs.packs.NAME`, or a separate distribution exposing the entry-point group `memcrumbs.packs` | several kinds of project need it |
+| Project plugin | `<project>/plugins/*.py` | one project needs it |
+
+List them in `memcrumbs.toml`: `plugins = ["mypack", "plugins/myapp.py", "mypkg.memcrumbs_pack"]`. A bare
+name is looked up as `memcrumbs.packs.NAME`, then as an entry point named NAME. A plugin that fails to load
+never stops a command: `status` shows one line about it, `check` reports it, and `doctor` fails with the fix.
+Its documents stay in the index, no longer refreshed, until it loads again; once it is out of `plugins`, they
+leave the index. `index` names the count either way.
+
+## Your yes on each computer
+
+A plugin is code that runs with your rights at every command, the session header included, and a project's folder can
+come from a colleague or a clone. So a plugin file runs only after the owner's yes on this computer:
+
+```
+memcrumbs plugins                       # what this project would run, the files, and which wait
+memcrumbs plugins --allow plugins/myapp.py
+```
+
+The yes covers every file Python could import from the plugin's folder. When one of them changes or a new one appears,
+the plugin waits again and `plugins` names the file. It is kept in `~/.memcrumbs/plugins.json`, never in the project.
+A module that is not an installed package is treated the same way. Packs that ship with memcrumbs and packages you
+installed run without asking. Until the yes, commands work without the plugin and its documents stay in the index.
+
+On a machine with nobody at it, such as a test runner, `MEMCRUMBS_ALLOW_PLUGINS=1` allows them all.
+
+## The API
+
+A plugin module defines `register(api)`. `api.version == 1`. `api.project` is the project (`name`, `dir`,
+`wiki`, `repos`, `cfg` — the parsed TOML, so a plugin reads its own `[section]`, `path(p)`, `rel(p)`,
+`redact`, `blocked(path)`).
+
+| Call | Contract |
+|---|---|
+| `api.add_source(name, fn)` | `fn(project)` yields `(path, stamp, loader)`. `stamp` is any change marker (compared as a string; use `memcrumbs.util.stamp(os.stat(path))`). `loader()` returns `(docs, symbols)` and runs only when the stamp changed. `docs` are `memcrumbs.sources.Doc(kind, path, loc, title, section, body, tags="", verified="", status="", flags="")`. **Pass every text through `project.redact`**; if it raises, let it — the file is then not indexed. Non-wiki sources refresh at most every 60 s (or on `index`) |
+| `api.add_check(fn)` | `fn(project)` returns `[(level, where, message)]`, level `E` / `W` / `I`. Exceptions become a `W` finding |
+| `api.add_section(name, fn, title=None)` | A header section: `fn(project)` returns lines. Shown where `[status] sections` names it, or in the `"plugins"` slot. Counted in the header budget like any section |
+| `api.add_status(fn)` | v0.1 form of `add_section` (untitled lines in the `"plugins"` slot) |
+| `api.add_command(name, setup, run, help="")` | A subcommand: `setup(argparse_subparser)`, `run(project, args)`. It gets `--json`, `--full` and `-p` like the built-ins |
+| `api.add_suggester(kind, fn)` | A `memcrumbs suggest` kind. `fn(project, cheap_only=False)` returns `memcrumbs.suggest.Suggestion(kind, key, why, action, evidence=[], risk="safe", changes=[(path, new_text)], agent="", score=0, cheap=True)`. `key` names the subject (the id derives from it); `evidence` is counts and dates, never raw text; `changes` is the patch (`None` deletes a file), applied with backups so `suggest undo` restores every byte; `risk` is `safe`, `writes-outside-wiki` (needs `--outside-wiki`) or `destructive` (needs `--allow-destructive`). `cheap=False` keeps it out of the daily scan |
+| `api.add_outliner(exts, fn)` | `fn(text)` returns symbols: dicts with `name, qual, kind, line, end, sig, doc, depth` (1-based lines). Files with these extensions join the code index |
+| `api.write_generated(page, name, body)` | The safe writer: replaces generated block NAME in wiki page `page` (wiki-relative; created if missing), redacted; nothing outside the markers changes and nothing outside the wiki can be written |
+| `api.redact(text)` | The project's redactor |
+| `api.errors` | `[(spec, error)]` for plugins that failed to load |
+
+Rules for plugins: no network or model calls in the core path; write only through `write_generated` (or
+`memcrumbs.writeset`, which enforces the write set); keep outputs small.
+
+## Reference plugins
+
+The public bench project carries two (both tested in `tests/test_bench.py`):
+
+- [`bench/kiln/plugins/kiln_outline.py`](https://github.com/mikedconcepcion/memcrumbs/blob/main/bench/kiln/plugins/kiln_outline.py) — an outliner for a niche brace
+  language with no language server, in about 60 lines (uses `memcrumbs.outline.braces.block_end`).
+- [`bench/kiln/plugins/tasks.py`](https://github.com/mikedconcepcion/memcrumbs/blob/main/bench/kiln/plugins/tasks.py) — live state: a source that indexes an
+  exported scheduled-task inventory, a check that turns the "72-hour execution limit kills daemons" gotcha into
+  a finding, a header section, and a command that writes a generated table into a wiki page; about 115 lines.
+
+## Shipping a pack
+
+```toml
+# pyproject.toml of your pack
+[project.entry-points."memcrumbs.packs"]
+myhosts = "memcrumbs_myhosts"            # a module with register(api)
+```
+
+Then `plugins = ["myhosts"]`. A pack may have dependencies of its own; the core never will. Promote a project
+plugin to a pack once it can be described without private nouns.
+
+## Stability
+
+`register(api)` and every call above are frozen from 1.0 under semver: arguments are only ever added with
+defaults, and a deprecated call keeps working for at least one minor release. `Doc` gains fields only with
+defaults.
+
+<!-- https://mikedconcepcion.github.io/memcrumbs/docs/measured/ -->
+
+# What we measured
+
+Every figure on memcrumbs' pages comes from here, with the way to run it again. All of them are from
+0.5.5.dev0, the development version that became 0.6.0, on one desktop computer (Ryzen 5 4600G, Windows 11, Python 3.13),
+unless a line says otherwise. Tokens are counted as four characters to a token, which is an estimate.
+
+## Does a lookup find the right place?
+
+We let agents that had not seen the search write questions, each with the file that answers it, and counted how often that
+file was among the first three hits.
+
+**On a public project, before anybody wrote a page.** This is what you have on the first day. The project is
+[httpx](https://github.com/encode/httpx) at commit `b5addb64`, and memcrumbs had its documents and code and nothing
+else. The agent that wrote the 32 questions had read httpx and nothing of memcrumbs.
+
+| 32 questions about httpx | among the first three | first |
+|---|---|---|
+| where something is in the code (10) | 9 | 5 |
+| how the library behaves (5) | 4 | 2 |
+| what changed in a version (5) | 5 | 3 |
+| how to do something (12) | 6 | 4 |
+| all of them | 24 of 32 | 14 |
+
+An answer took 396 tokens on average.
+
+Of the 8 that missed, 6 are how-to questions. For three of those the right file came up with another section of it.
+The others use words that the page does not, such as "fake the responses for one third-party domain" for what httpx
+calls mounting a transport. A line in your own wiki that uses the other words is the cure, and `memcrumbs bench` shows
+you where you need one.
+
+**On a project with a wiki.** The pottery studio in [bench/kiln](https://github.com/mikedconcepcion/memcrumbs/blob/main/bench/kiln/README.md) is invented, with 43 pages.
+Another agent wrote 40 questions. For 38 of 40 the right page was among the first three, and for 32 it was the first.
+An answer took 414 tokens. It is a small, tidy wiki, so expect less of a large or an old one.
+
+```bash
+git clone https://github.com/encode/httpx && git -C httpx checkout b5addb64
+python scripts/day0.py httpx bench/httpx/questions-holdout.toml
+
+MEMCRUMBS_PROJECTS=bench memcrumbs -p kiln plugins --allow all      # the sample's own two plugins
+MEMCRUMBS_PROJECTS=bench memcrumbs -p kiln bench bench/holdout2.toml
+```
+
+These two sets of questions were never used to tune the search. The ones that were stand beside them, and
+[bench/httpx](https://github.com/mikedconcepcion/memcrumbs/blob/main/bench/httpx/README.md) has the results of the versions before.
+
+## How long does it take?
+
+From typing a command to having its answer, in milliseconds. About 45 of them are Python starting. The two columns are the
+two [engines](https://mikedconcepcion.github.io/memcrumbs/docs/config.md#the-index-engine) that can keep the index.
+
+| | CuttleSearch with CuttleDB (the default) | SQLite |
+|---|---|---|
+| a lookup, 43 pages | 217 | 217 |
+| a lookup, about 10,000 sections of notes and documents | 245 | 215 |
+| a lookup, 5,000 files of code | 292 | 234 |
+| a lookup, 10,000 files of code | 283 | 248 |
+| the first lookup after a page changed, 43 pages | 372 | 526 |
+| the same, about 10,000 sections | 796 | 1,019 |
+
+So the default engine is the quicker one while you work on the wiki, and SQLite answers a plain lookup up to 60 milliseconds
+sooner. In a project with thousands of code files SQLite is quicker at both. To take in one changed page among 10,000 files,
+the default engine needs 471 milliseconds inside the program and SQLite 273. The first index of those 10,000 files took 80
+and 73 seconds.
+
+The projects of 5,000 and 10,000 files are made by the script itself. The others are the pottery studio above and a private
+wiki.
+
+```bash
+python scripts/perf.py --files 10000
+```
+
+Each run is kept in [bench/results](https://github.com/mikedconcepcion/memcrumbs/tree/main/bench/results), except those of
+the private wiki.
+
+## What does it cost in tokens?
+
+| | tokens |
+|---|---|
+| the opening text of a session | 1,000 at most |
+| an answer of `find` | about 400, and 600 at most |
+| the skill that tells Claude Code how to use memcrumbs, the first time in a session | about 800 |
+
+Claude Code puts the text of a used skill back into the session after each summary, so in a long session the skill is paid
+more than once. `memcrumbs stats --usage` and `memcrumbs skills` show what these come to in your project.
+
+## Does it make an agent better or cheaper?
+
+Not on the first day. With an earlier version we gave an agent 16 questions about httpx, twice each, with memcrumbs and
+without it, before anybody had written a page. Both answered all of them, and the cost was about the same, a little higher
+with memcrumbs. An agent that knows the name of what it looks for is best served by a plain search of the code, and
+memcrumbs' own instructions have said so since.
+
+memcrumbs is for what the code can't tell: what you tried and dropped, what broke and why, what nobody may do without
+asking. Our own trials of what that is worth to an agent were small, and others can't repeat them yet. So no figure stands
+here, and we don't claim that memcrumbs is cheaper for an agent than a folder of plain notes with a good index.
+
+## Do two people's changes survive?
+
+The test merges changes made at random by two people to one page, 60 cases at each run. A line that one of them added
+must be there afterwards, a line that one of them removed must be gone, and two versions of one line must be left for
+a person to choose. When the merge was written we ran 5,000 cases, and none lost or doubled a line.
+
+```bash
+MEMCRUMBS_TEST_MERGES=5000 python -m unittest tests.test_merge_pages
+```
+
+## What we have not shown
+
+- **What a wiki is worth to an agent.** See above: there is no comparison yet that you could run yourself.
+- **Other languages.** Every question was in English, and so are the word endings and synonyms it knows.
+- **Large wikis kept for years.** The largest we use has about 10,000 sections, notes and documents together.
+- **Speed on macOS and Linux.** The tests run there, and the timings above are from Windows only.
+
+<!-- https://mikedconcepcion.github.io/memcrumbs/docs/security/ -->
+
+# Security
+
+## What memcrumbs promises, and what it does not
+
+memcrumbs keeps secrets **out** of its index, its output and the files it writes. It is not a secrets manager
+and never holds a secret on purpose.
+
+**Redaction is best effort.** The filter (`memcrumbs/redact.py`) recognises the shapes in the redaction corpus
+(`tests/corpus/redaction.json`): key=value pairs whose key ends in a secret word, CLI flags, auth headers,
+credentials in URLs, XML values, bot tokens, private keys and long random strings. It cannot recognise a
+secret that looks like ordinary text (a word-list passphrase under an unusual key, a short password in prose).
+For values you know, add them to the project's deny list with `memcrumbs secret-add`: it stores only
+`sha256:<length>:<hash>`, never the value.
+
+What is enforced:
+
+- Every text that is indexed, printed (text and `--json`) or written passes the filter. If the filter itself
+  fails, the file is not indexed and the line is not printed (fail closed).
+- `[security] never_index` (defaults: `.env*`, `*.pem`, `*.key`, `*.p12`, `id_rsa*`, `credentials*`,
+  `secrets.*`, `.netrc`, `.pgpass`, `.npmrc`, `.pypirc`, `.ssh/`, `.aws/`, `*.tfstate` …) keeps whole files out
+  of the index, `page`, `outline` and `sym --body`.
+- memcrumbs writes only inside its write set: the project's wiki, its index folder, its `secrets.deny`, and the
+  files `wire` names (`CLAUDE.md`, `AGENTS.md`, `.claude/settings.json`, the skill). Any other path raises.
+- `memcrumbs scan PATH` checks a folder, a file, an sdist or a wheel; CI runs it on the repo and the built
+  artifacts. Lines containing `memcrumbs:allow` are intentional test fixtures and are skipped.
+- `check` flags instruction-like text in wiki pages (possible prompt injection); search hits from such pages are
+  marked and `page` prints a warning. Treat flagged text as data.
+- Code from a project's folder (`plugins/*.py`, or a module that is not an installed package) runs only after a yes on
+  this computer, and waits again when it changes. The yes is kept in your user folder, not in the project.
+- The owner's review (`review --approve`, `quarantine --lift`, `plugins --allow`, `suggest apply` outside the wiki) asks for a
+  typed code at a terminal and refuses when it sees an agent's environment (`CLAUDECODE`, `MEMCRUMBS_AGENT`).
+  This is a speed bump that keeps an agent from approving its own lines by habit. It is **not** a security
+  boundary: an agent that can run any shell command can get around it, for example by editing the review
+  state file or faking a terminal. The boundary is your agent's permission settings.
+
+**The packages for Windows and Linux on x64 carry one program**, CuttleSearch with CuttleDB, which keeps the index
+([The index engine](https://mikedconcepcion.github.io/memcrumbs/docs/config.md#the-index-engine)). memcrumbs starts it by its full path inside the package, never by a
+name looked up on `PATH`, and only while a command runs. It opens no network port, and memcrumbs passes it nothing but the
+index, whose text has gone through the filter above. The file is not signed, so a computer with strict rules can refuse it;
+lookups then go on with SQLite. To have no such program at all, install the package without it, which is the same Python
+code: `pip install --no-binary memcrumbs memcrumbs`. `engine = "sqlite"` under `[index]` never starts it.
+
+memcrumbs runs no service and installs no per-tool-call hooks. Its only network use is asking PyPI for the newest
+release: when you run `memcrumbs update`, and once a day if you turn on `[update] notify`. Nothing about your
+projects is sent; the request is a plain read of PyPI's public package index. Its only hook is a
+SessionStart command (`memcrumbs -p NAME status --hook`), which never fails the session.
+
+## Reporting a vulnerability
+
+Please report security problems privately through GitHub's "Report a vulnerability" (Security tab of the
+repository) rather than in a public issue. Include the memcrumbs version, the command, and — for a redaction
+miss — the *shape* of the leaked value with the value itself replaced. We aim to acknowledge reports within a
+week.
+
+## Supported versions
+
+Before 1.0 only the latest release gets fixes. From 1.0, the latest minor release of the current major does.
+
+<!-- https://mikedconcepcion.github.io/memcrumbs/docs/changelog/ -->
+
+# Changelog
+
+What changed for users, newest first. Versions follow [semver](https://semver.org/) from 1.0; before 1.0 the
+command line and config may still change, and every such change is listed here.
+
+## [0.6.0] — 2026-12-31
+
+### Security
+
+- **A plugin runs only after your yes on this computer.** A project's folder can come from someone else, and its
+  `plugins/*.py` ran at the next session start. Now a plugin file, or a module that is not an installed package, waits:
+  `memcrumbs plugins` lists the files, and `memcrumbs plugins --allow NAME` lets it run until its code changes. **After
+  this update your own plugins wait once.** Packs that ship with memcrumbs and installed packages run as before.
+- **A deleted record of approvals approves nothing.** Without `wiki/.review.json`, every rule and gotcha counted as
+  approved, new ones included. Now none does, and `check` and `review` say that the file is missing.
+
+### Fixed
+
+- **A page no longer goes missing because it was closed for a moment.** When a file could not be opened just then (another
+  program was saving or scanning it, which happens on Windows), it left the index and stayed out until its next edit.
+  Now memcrumbs asks again, keeps the text it had, says so, and reads the page at the next lookup.
+
+### Changed
+
+- **`init` offers a default way of working.** Its last question used to be a list of method names where Enter meant
+  "skip", so a person with no system of their own ended with none. Now Enter gives your agent a one-page default in plain
+  words: small steps, checked before "done", ask before anything that is hard to undo. The page is yours to edit. Your own
+  notes, an agile or a lean page, or none are still there to choose. If you skipped it before: `memcrumbs reference set
+  default`.
+
+- **The skill is half as long.** Claude Code puts the text of a used skill back into the session after every summary, so
+  its length is paid again and again. It went from about 1,800 tokens to 800; the rest is printed by the new `memcrumbs
+  guide wiki|start|labels|more` when it is needed. `init` or `wire --apply` updates it.
+- **The index is kept by CuttleSearch with CuttleDB** where memcrumbs comes with their program (Windows and Linux, x64),
+  and by SQLite everywhere else. Answers are the same on both. To stay with SQLite, put `engine = "sqlite"` under `[index]`
+  in `memcrumbs.toml` or in `~/.memcrumbs/config.toml`. If your computer does not let the program run, memcrumbs uses
+  SQLite by itself and `memcrumbs doctor` says why ([The index engine](https://mikedconcepcion.github.io/memcrumbs/docs/config.md#the-index-engine)). In a project of
+  more than about 5,000 files SQLite is the quicker one, and `doctor` tells you.
+- **`find` answers in one step.** When the first hit is clearly the answer, its whole section is printed, or its whole
+  page when that is short, so an incident comes with its cause and fix. It used to take a second command, and every
+  command sends the agent's conversation again. The other hits take one line each, so a lookup prints no more than before.
+  Sections over 400 tokens show their size.
+- **Lookups no longer wait for git's whole history.** Whether a page's sources changed was asked over the full history
+  once a minute, which took seconds in a repository with many commits. Now only the commits since the last look are read.
+
+### Added
+
+- **Several people, one wiki.** `memcrumbs share --to FOLDER` moves a wiki into a Git repository you name, and the others
+  run `memcrumbs join FOLDER` in their clone. What is one computer's own stays out of it: where the code is, the index,
+  transcripts, `secrets.deny`. When two people add to one page, both lines stay; when both reword one line, Git stops and
+  you choose. Each journal line says who wrote it. Both commands ask first and have an `--undo`. No server, no account:
+  [sharing a wiki](https://mikedconcepcion.github.io/memcrumbs/docs/sharing.md).
+- **[What we measured](https://mikedconcepcion.github.io/memcrumbs/docs/measured.md)** has every figure on memcrumbs' pages, how to run it again, and the results that
+  are not good. The [command reference](https://mikedconcepcion.github.io/memcrumbs/docs/cli.md) now names every option, and a test compares the two.
+- **`skills` shows what a skill's text costs:** its size and, with transcripts on, how often it was put back after a
+  summary.
+- **`check` reports unfinished merges:** conflict marks in a page, the settings or the record of approvals are errors,
+  and the session header names the file.
+- **Records say who.** `decision` and `incident` write `person:`, `verify` writes `verified_by:`, an approval writes
+  `reviewed_by:`, and `.review.json` keeps who approved each line and when. The name is `name` in
+  `~/.memcrumbs/config.toml`, else Git's `user.name`; never an email address.
+- Two people's approvals merge: Git's union merge of `.review.json` stays valid and holds both.
+
+## [0.5.4] — 2026-10-15
+
+### Added
+
+- **Paste error text into `find` as it is.**
+  - It tries the exact text first, and the message after an exception's name, so a recorded incident leads.
+  - When the text is not recorded, it says so: "exact text not recorded; the hits below only share words", or no
+    hits. Either way, the failure is new.
+  - The wired instructions now send error text to `find` first, then to Grep for where it is raised.
+- **`memcrumbs check` runs your bench** (`wiki/bench.toml`) and explains each question it answered last time but
+  misses now. It shows the expected page's rank, the page now first, and the fix for each cause: sharpen or
+  supersede the old page, or `memcrumbs bench --expect-add ID PAGE`. It adds about a second for 60 questions.
+- **Repeated traps are counted.**
+  - `memcrumbs gotcha --add "<line>"` records a first bite under `## More`.
+  - `memcrumbs gotcha --hit "<words>"` counts the next one.
+  - At two bites, the line is offered for `## Top`, along with the Top line to merge or demote.
+  - `check` notes a Top line that has not bitten in 90 days.
+- **Skills leave a short note each time they are used.**
+  - `memcrumbs log "<outcome>" --skill NAME` writes a dated journal line and prints `skill NAME used: …`. Skills
+    that memcrumbs scaffolds end with that step.
+  - `memcrumbs skills` lists each skill's uses in the last 30 days, its last use and its last note.
+  - `--page` keeps that list in `wiki/skills.md`.
+- **Routine skills can be scheduled, if you want.**
+  - A skill used at a steady pace is offered for scheduling.
+  - `memcrumbs schedule add NAME` adds it to Task Scheduler or cron, and Claude Code asks you first. `--print`
+    only shows the command.
+  - A skill with its own `run` script spends no tokens. Otherwise each run is a Claude Code session, which you
+    accept with `--agent`.
+  - Skills that push, publish or deploy are never scheduled.
+  - A failed run shows in the session header until you look.
+- **An optional development reference.**
+  - After `memcrumbs init`, once per machine, you can point to a folder with your principles, pick a short starter
+    (software development, agile or lean), or skip.
+  - A personal Claude Code skill (`dev-reference`) points the agent at it.
+  - About once a week, the header shows one line from it.
+  - If you also turn on the reflection, `memcrumbs reflect` counts how the work goes across your projects: commits,
+    open decisions and tokens, counts only. A project opts out with `[reference] reflect = false`.
+
+### Changed
+
+- **Offered skills have readable names**, such as `test-scan-and-push` or `push-and-watch-ci`, instead of a hash.
+- **A memory pointer offer** no longer lists lines the page already holds in other words as "not in the wiki yet".
+- **Claude Code now asks you before** `schedule add`, `schedule remove`, `reference set` and `reference reflect`.
+  `memcrumbs update` or `init` brings existing wiring up to date.
+- **When you have turned on transcript reading**, it also keeps the names of the skills and slash commands you used,
+  and each reply's token counts. The cache is rebuilt once.
+
+## [0.5.3] — 2026-10-13
+
+### Changed
+
+- **`memcrumbs init` works in a folder that is not a git repository.** It sets up the folder you are in, and says
+  so. It still refuses a drive root, your home folder, the folder that holds your memcrumbs projects, or a folder
+  with more than 20,000 files: run it in the project folder, or pass `--repo PATH`.
+
+## [0.5.2] — 2026-10-13
+
+### Changed
+
+- **Agents grep for exact names and use `find` for project knowledge.** The skill, the CLAUDE.md block and the
+  session header now say so. Before, they said to look everything up first, so an agent that already knew a
+  function's or setting's name ran a lookup and then grepped anyway: one extra step per question.
+
+### Fixed
+
+- **The README no longer compares an answer's tokens with reading a whole file.** Agents rarely read whole files,
+  so that comparison promised a saving they do not see.
+- **`memcrumbs update` right after a release:** PyPI can announce a new version a few minutes before pip can
+  download it. `update` then installed nothing newer and still said "installed". It now says that pip found nothing
+  newer yet, changes nothing, and asks you to run it again shortly.
+
+## [0.5.1] — 2026-10-12
+
+### Added
+
+- **`scripts/day0.py`:** measures what `init` alone gives on any repository, with your questions: recall and tokens
+  per answer, against reading each answering file whole. The httpx questions and results are in `bench/httpx`.
+
+### Changed
+
+- **Better answers on a repo with no wiki written yet.** On a public repo (httpx) with 32 questions written
+  blind, the answer was in the top 3 for 75% of them, up from 62%, and for 90% of the code questions, up from
+  60%. Answers use about a third fewer tokens.
+  - A test file ranks below the code it tests, unless you ask for tests.
+  - `find` shows paths relative to the folder you work in.
+  - "Where is … done?" questions look in the code first.
+  - Code names match their words (`GZipDecoder` matches "gzip").
+  - The empty starter pages no longer answer questions.
+- The index is rebuilt once, a few seconds, on the first command after the upgrade.
+
+## [0.5.0] — 2026-10-12
+
+### Added
+
+- **Approve in the Claude Code session: `/memcrumbs-review`.** You no longer open a second terminal to approve the
+  rules and gotchas the agent drafted.
+  - The new memcrumbs-review skill shows you each item in full, asks, then runs the approval.
+  - Claude Code asks you before the approval runs, in every permission mode, and that answer is the approval.
+  - It also takes you through suggestions, quarantined pages and the refresh budget.
+- **`wire` and `init` add ask rules for your decisions:** `review --approve`, `quarantine --lift`, `suggest apply`
+  and `undo`, `plan --approve`, `init --remove`.
+  - Inside Claude Code, memcrumbs runs these only in the form the rules name (`memcrumbs review --approve …`), so
+    the prompt cannot be skipped by writing them another way.
+  - Other agent shells are still refused, and at a terminal you still type the code.
+- **The secret check runs by itself.** `check` runs once a day after a slow command, and the session header names
+  any page that holds secret-like text (never the text).
+- **Skill offers from the work you repeat.** memcrumbs finds task flows and pipelines in Claude Code's
+  transcripts: the same steps in the same order in 3 tasks on 2 days, or in 6 tasks.
+  - Steps are named by what they run (`build.py`, `unittest discover`, `git tag`, `npm run build`).
+  - A pipeline (no edits between its steps) could be a script; a task flow becomes a skill's checklist.
+  - The check runs once a day by itself. The header pings with a count, and the agent lists the offers only when
+    you say so, since listing costs tokens.
+  - `init`'s wiring question now also asks to turn this on: the transcripts are read locally, and
+    `init --remove` turns it off again.
+
+### Changed
+
+- `quarantine --lift` is written `memcrumbs quarantine --lift <page>`. `memcrumbs review` also lists quarantined
+  pages.
+
+### Fixed
+
+- The map that `init` drafts no longer lists pip's `*.egg-info` folders, and they are left out of the index like a
+  virtual environment.
+
+## [0.4.2] — 2026-10-12
+
+### Fixed
+
+- **On Windows, `memcrumbs update` works through the `memcrumbs` command when Python's Scripts folder and %TEMP%
+  are on different drives**, for example a Python folder that is a junction to another drive. pip could not move
+  the running launcher across drives, so every upgrade failed there.
+  - `update` now renames its launchers within their folder before pip runs, so pip has nothing to move.
+  - The launcher that is still running stays as `memcrumbs.exe.old-…` until the next `update` deletes it.
+  - **Upgrading from 0.4.1 or older on Windows:** run `python -m memcrumbs update` once.
+- **`doctor` names the `~emcrumbs` folders a failed upgrade left in site-packages.** pip warns "Ignoring invalid
+  distribution" until they are deleted.
+- **Loading a pack by entry point no longer holds the `memcrumbs` launcher open.**
+
+## [0.4.1] — 2026-10-11
+
+### Fixed
+
+- **`memcrumbs update` never leaves memcrumbs uninstalled without saying so.** pip can fail halfway, for example
+  when another process holds a file open, and fail to put the old version back. After any pip run, `update` now
+  checks in a new process that memcrumbs starts:
+  - if pip left it uninstalled, `update` reinstalls the version you had and checks again;
+  - if that fails too, it says plainly that memcrumbs is not installed and prints the one command that fixes it;
+  - it no longer says "Nothing else was changed" without checking.
+- **pip's own error is shown** (the file it could not replace), not its closing hint. pip's full output is kept in
+  the project's `.memcrumbs/update.log`, redacted.
+- **On Windows, a permission failure is retried once** after 5 seconds: antivirus and indexers hold new files
+  briefly.
+
+## [0.4.0] — 2026-10-11
+
+### Added
+
+- **One-command setup:** `cd your-repo && memcrumbs init`. It names the project after the repo and writes a starter
+  wiki whose map is drafted from the repo (its README, languages, folders, test command and CI). It indexes the
+  code and the repo's own markdown, skipping generated folders such as a virtual environment. It asks once before
+  wiring Claude Code (`--yes` answers ahead), then runs `doctor`, all in at most 8 lines. Running it again
+  repairs and upgrades, and says when nothing changed. `memcrumbs init --remove` takes the wiring out byte for
+  byte and keeps the wiki (`--delete-wiki` deletes it too). `memcrumbs init NAME` outside a repo still makes a wiki
+  on its own.
+- **A first-run step:** a new wiki's header says rules and gotchas are empty, and the skill tells the agent to
+  draft them from CLAUDE.md, the README and the code. The drafts wait for your `memcrumbs review`.
+
+### Changed
+
+- **`memcrumbs update` finishes an upgrade made by hand** (`pip install --upgrade`, `git pull`): it re-indexes and
+  refreshes the wiring once, and a second run changes nothing. The header and `doctor` say when an upgrade is not
+  finished.
+- **A new wiki starts clean:** `rules.md` and `gotchas.md` start empty (no placeholder lines), and the header
+  skips a section with nothing in it.
+- **A plugin that does not load:**
+  - `doctor` says how to keep it (copy it into the project's `plugins/` folder) or take it out;
+  - its documents stay in the index, no longer refreshed, and `index` says how many;
+  - once it is out of `plugins`, they leave the index.
+- **Runbook skill offers are owner-only in more cases:** also when the runbook's summary, tags or aliases say live
+  or production, or a step in its code runs on a remote host or deploys.
+- **`suggest`:** `split` is offered only for a page with sections to split; a long table is already returned row by
+  row.
+
+### Fixed
+
+- `wire` no longer calls its own skill "different from this version" when only the line endings differ, as on
+  every Windows checkout with git's `autocrlf`. Such a skill is now refreshed and removed like any other.
+
+### Upgrading from 0.2.0
+
+0.2.0 has no `update` command: run `pip install --upgrade memcrumbs`, then `memcrumbs update` once to finish.
+
+## [0.3.0] — 2026-10-11
+
+### Added
+
+- **`memcrumbs update`** upgrades to the newest release in one step. It uses the tool that installed memcrumbs
+  (pip, pipx or uv), then re-indexes your projects and refreshes the block, skill and allow rules `wire` put in your
+  repos. `update --check` only says whether a newer release exists.
+- **An opt-in update notice:** with `[update] notify = true`, memcrumbs checks PyPI at most once a day, after slow
+  commands such as `check` or `index`, and the session header says when a newer release is out.
+
+### Changed
+
+- Install from PyPI: `pip install memcrumbs`.
+- The PyPI page links to the website, the source, the issues and this changelog, and its links work.
+- The only network use is updating: `memcrumbs update` when you run it, and the daily check if you turn it on.
+
+## [0.2.0] — 2026-10-11, the first public release
+
+### Find and trust what the wiki knows
+
+- **`find`** returns a few ranked hits with `path:line`, the age of each (`v12d`) and its status (`STALE`,
+  `SUPERSEDED→page`, `REJECTED`, `SRC-CHANGED 3d` when the code a page cites changed after it was checked).
+  Questions in plain words work: question words are dropped, a small thesaurus and your own synonyms bridge
+  vocabulary, and identifiers match by their parts. Inline filters: `kind:decision status:rejected path:booking`.
+- **`about <file>`** lists what the wiki says about a file before an agent edits it: decisions and their
+  verdicts, incidents, gotchas, runbooks. Code hits carry the same line.
+- **`fact <key>`** answers current values (versions, ports, hosts) from one table, optionally read from the
+  source file every time; `{{fact:key}}` in a page prints today's value, and `check` flags pages that state an
+  old one.
+- **`outline` and `sym --body`** show functions and classes with line ranges, so an agent reads 40 lines, not the
+  whole file. Python, PowerShell, MQL and Markdown are built in.
+
+### Record what happened
+
+- **`decision`** (with the options considered, the evidence and when to revisit), **`incident`** (keyed on the
+  symptom someone will see next time), **`log`** for the journal, **`rule`** for a standing rule.
+- **`verify`** and **`supersede`** keep pages current; superseded pages rank below current ones.
+- **`check`** lints the wiki: secrets, broken links, stale pages, conflicting facts, runbooks without
+  preconditions, verify and rollback steps, and instruction-like text. `--baseline` lets an old wiki start
+  clean.
+
+### Let memcrumbs notice things, and decide yourself
+
+- **`suggest`** offers, with evidence: near-duplicate pages, pages to split or link, questions the wiki could not
+  answer (opt-in local log), gotchas that can become permission prompts, repeated command sequences that could
+  become a skill (opt-in reading of local session transcripts), and auto-memory notes the wiki already holds.
+  `suggest apply ID` writes one after your yes; `suggest undo ID` restores every byte.
+- **Review of agent-written knowledge:** pages an agent wrote say `UNREVIEWED` until a human checks them, and
+  new rules and gotchas reach the session header after `memcrumbs review`.
+
+### Stay in control
+
+- **A session header** under a hard token cap (default 1,000): rules first, then the map, top gotchas and recent
+  journal lines.
+- **`plan` and `dashboard`**: see which pages need a refresh and what it would cost in tokens, approve pages and a
+  budget, and the agent works through exactly that.
+- **`doctor`** checks the install, config, index and the wired hook; `doctor --share` gives a summary you can
+  paste into a bug report safely.
+- **`wire`** connects a repo to Claude Code (a CLAUDE.md block, a session hook, a skill, optional allow rules for
+  read-only lookups) or other agents (`--target agents`), and `wire --remove` undoes it byte for byte.
+
+### Safe by default
+
+- Secrets are redacted from everything indexed, printed or written, and redaction fails closed. `secret-add`
+  stores only a hash of a value you want blocked. `.env` files, keys and credential files are never indexed.
+- memcrumbs writes only inside the project's wiki, its index folder and the files `wire` names.
+- `scan` checks a folder, an sdist or a wheel for secret-like values before you publish.
+- Standard library only: no model calls, no network, no background service, no per-tool-call hooks.
+
+### Speed (generated 10k-file repo)
+
+Full index in about 10 s on a desktop (5 s on Linux CI), incremental refresh 0.1 s, and `find` in about
+25–100 ms depending on the machine.
+
+## [0.1.0]
+
+First version: wiki and SQLite FTS5 index, outliners (Python, PowerShell, MQL, Markdown), `find`, `page`,
+`outline`, `sym`, `log`, `check`, `scan`, `status` and `wire`.

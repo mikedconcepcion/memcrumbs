@@ -15,6 +15,3 @@ reports/
 
 # built packages
 dist/
-
-# review state written when the sample project is used in place
-bench/kiln/wiki/.review.json

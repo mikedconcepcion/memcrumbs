@@ -1,4 +1,4 @@
-"""Ranking signals on top of FTS5 BM25, combined in store.search:
+"""Ranking signals on top of BM25, combined in `engine.Engine.search`; `engine` below is the index engine asked:
 
 - coverage:  the IDF-weighted share of the query's terms a doc matches, so the doc holding the rare, telling
              word beats one that matches only common words;
@@ -9,65 +9,54 @@
 A rare-pair proximity bonus for long questions was tried and dropped: no gain on either public bench."""
 import math
 import re
-import sqlite3
 
-SCAN_DF = 50_000                 # coverage: fetch a term's whole doclist up to this many docs
 SYNONYM_WEIGHT = 0.5
 LONG_QUESTION = 5                # damping applies from this many content terms up
 
 
-def _df(db, expr):
-    return db.execute("SELECT count(*) FROM docs WHERE docs MATCH ?", (expr,)).fetchone()[0]
-
-
-def _hits(db, expr, wanted, inlist, df):
-    if df <= SCAN_DF:                # one pass over the term's matches, intersected here, is far cheaper
-        return wanted.intersection(r for (r,) in db.execute("SELECT rowid FROM docs WHERE docs MATCH ?", (expr,)))
-    return {r for (r,) in db.execute(              # FTS5 checks an IN list one rowid at a time: huge doclists only
-        "SELECT rowid FROM docs WHERE docs MATCH ? AND rowid IN (%s)" % inlist, (expr,))}
+class BadMatch(Exception):
+    """The engine cannot read a match string."""
 
 
 def is_long(pairs):
     return len(pairs) >= LONG_QUESTION
 
 
-def effective_pairs(db, pairs):
+def effective_pairs(engine, pairs):
     """Where the typed word occurs nowhere in the index, its synonyms are the only match and count in full:
     damping applies only to words the corpus actually uses."""
     out = []
     for expanded, plain in pairs:
         try:
-            missing = plain != expanded and not _df(db, plain)
-        except sqlite3.OperationalError:
+            missing = plain != expanded and not engine.count(plain)
+        except BadMatch:
             missing = False
         out.append((expanded, expanded if missing else plain))
     return out
 
 
-def coverage(db, pairs, ids, ndocs):
+def coverage(engine, pairs, ids, ndocs):
     """({rowid: share of the query's information it matches}, known): `known` is the share of that information the
     corpus holds at all. A term no doc has is left out of the ranking share (it cannot tell docs apart) but counts
     as missing for whether the query was answered. pairs: [(expanded, plain)]."""
-    dfs = {}
     syn_weight = SYNONYM_WEIGHT if is_long(pairs) else 1.0
     if len(pairs) < 2 or not ids:
         return {}, 1.0
     n, wanted = ndocs + 1, set(ids)
-    inlist = ",".join(str(int(i)) for i in ids)
     weight, got, absent = {}, {}, 0.0
     for expanded, plain in pairs:
         try:
-            df = _df(db, expanded)
+            df = engine.count(expanded)
             if not df:
                 absent += math.log(1 + n)                  # as distinctive as a word can be: in no doc
                 continue
-            dfs[plain] = _df(db, plain) if plain != expanded else df
+            typed = engine.count(plain) if plain != expanded else df
             weight[expanded] = w = math.log(1 + n / df)
-            every = _hits(db, expanded, wanted, inlist, df)
-            own = _hits(db, plain, wanted, inlist, dfs[plain]) if plain != expanded else every
+            every = engine.among(expanded, wanted, df)
+            own = engine.among(plain, wanted, typed) if plain != expanded else every
             for rid in every:
                 got[rid] = got.get(rid, 0.0) + w * (1.0 if rid in own else syn_weight)
-        except sqlite3.OperationalError:
+        except BadMatch:
             continue
     total = sum(weight.values()) or 1.0
     return {rid: w / total for rid, w in got.items()}, (total / (total + absent) if weight else 0.0)
@@ -99,18 +88,13 @@ def clause_links(body, words):
     return out
 
 
-def _page_entry(db, path):
-    """The first doc of a page (its title), found through the file's rowid range: a target the query did not match."""
-    r = db.execute("SELECT id FROM files WHERE path=?", (path,)).fetchone()
-    if not r:
-        return None
-    from memcrumbs.store import ROWID_BITS
-    row = db.execute("SELECT loc, title FROM docs WHERE rowid >= ? AND rowid < ? ORDER BY rowid LIMIT 1",
-                     (r[0] << ROWID_BITS, (r[0] + 1) << ROWID_BITS)).fetchone()
-    return dict(path=path, loc=row[0], title=row[1], section="", score=0.0) if row else None
+def _page_entry(engine, path):
+    """A page the query did not match, as a target: its first doc, with its title."""
+    first = engine.head(path)
+    return dict(path=path, loc=first[0], title=first[1], section="", score=0.0) if first else None
 
 
-def follow_links(db, hits, stems, words=()):
+def follow_links(engine, hits, stems, words=()):
     """One hop from the top hits: a page their matched chunk links to ([[slug]]) whose own clause holds
     POINTER_WORDS or more distinct query words ("<topic> without a restart: [[page]]") is shown under the hit
     (hit["see"]). If LINK_BOOST > 1, a linked page the query matched is also lifted, never above the hit that
@@ -126,15 +110,14 @@ def follow_links(db, hits, stems, words=()):
         if len(top) >= LINK_TOP:
             break
     for h in pointers:
-        row = db.execute("SELECT body FROM docs WHERE rowid=?", (h["rowid"],)).fetchone()
-        links = [(slug, n) for slug, n in clause_links(row[0] if row else "", words) if n >= POINTER_WORDS]
+        links = [(slug, n) for slug, n in clause_links(engine.body(h["rowid"]), words) if n >= POINTER_WORDS]
         # most query words in the clause first; on a tie, a page the query did not already reach
         links.sort(key=lambda x: (-x[1], stems.get(x[0].strip().lower().removesuffix(".md")) in best))
         for slug, n in links:
             path = stems.get(slug.strip().lower().removesuffix(".md"))
             if not path or path == h["path"] or path in top:
                 continue
-            target = best.get(path) or _page_entry(db, path)
+            target = best.get(path) or _page_entry(engine, path)
             if not target:
                 continue
             h.setdefault("see", target)

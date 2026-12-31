@@ -35,7 +35,7 @@ def slug(text):
 
 
 def free_name(base):
-    taken = {p.dir.name for p in proj.all_projects()} | {p.name for p in proj.all_projects()}
+    taken = {p.home.name for p in proj.all_projects()} | {p.name for p in proj.all_projects()}
     d = proj.projects_dir()
     name, i = base, 2
     while name in taken or (d / name).exists():

@@ -3,6 +3,64 @@
 What changed for users, newest first. Versions follow [semver](https://semver.org/) from 1.0; before 1.0 the
 command line and config may still change, and every such change is listed here.
 
+## [0.6.0] — 2026-12-31
+
+### Security
+
+- **A plugin runs only after your yes on this computer.** A project's folder can come from someone else, and its
+  `plugins/*.py` ran at the next session start. Now a plugin file, or a module that is not an installed package, waits:
+  `memcrumbs plugins` lists the files, and `memcrumbs plugins --allow NAME` lets it run until its code changes. **After
+  this update your own plugins wait once.** Packs that ship with memcrumbs and installed packages run as before.
+- **A deleted record of approvals approves nothing.** Without `wiki/.review.json`, every rule and gotcha counted as
+  approved, new ones included. Now none does, and `check` and `review` say that the file is missing.
+
+### Fixed
+
+- **A page no longer goes missing because it was closed for a moment.** When a file could not be opened just then (another
+  program was saving or scanning it, which happens on Windows), it left the index and stayed out until its next edit.
+  Now memcrumbs asks again, keeps the text it had, says so, and reads the page at the next lookup.
+
+### Changed
+
+- **`init` offers a default way of working.** Its last question used to be a list of method names where Enter meant
+  "skip", so a person with no system of their own ended with none. Now Enter gives your agent a one-page default in plain
+  words: small steps, checked before "done", ask before anything that is hard to undo. The page is yours to edit. Your own
+  notes, an agile or a lean page, or none are still there to choose. If you skipped it before: `memcrumbs reference set
+  default`.
+
+- **The skill is half as long.** Claude Code puts the text of a used skill back into the session after every summary, so
+  its length is paid again and again. It went from about 1,800 tokens to 800; the rest is printed by the new `memcrumbs
+  guide wiki|start|labels|more` when it is needed. `init` or `wire --apply` updates it.
+- **The index is kept by CuttleSearch with CuttleDB** where memcrumbs comes with their program (Windows and Linux, x64),
+  and by SQLite everywhere else. Answers are the same on both. To stay with SQLite, put `engine = "sqlite"` under `[index]`
+  in `memcrumbs.toml` or in `~/.memcrumbs/config.toml`. If your computer does not let the program run, memcrumbs uses
+  SQLite by itself and `memcrumbs doctor` says why ([The index engine](docs/config.md#the-index-engine)). In a project of
+  more than about 5,000 files SQLite is the quicker one, and `doctor` tells you.
+- **`find` answers in one step.** When the first hit is clearly the answer, its whole section is printed, or its whole
+  page when that is short, so an incident comes with its cause and fix. It used to take a second command, and every
+  command sends the agent's conversation again. The other hits take one line each, so a lookup prints no more than before.
+  Sections over 400 tokens show their size.
+- **Lookups no longer wait for git's whole history.** Whether a page's sources changed was asked over the full history
+  once a minute, which took seconds in a repository with many commits. Now only the commits since the last look are read.
+
+### Added
+
+- **Several people, one wiki.** `memcrumbs share --to FOLDER` moves a wiki into a Git repository you name, and the others
+  run `memcrumbs join FOLDER` in their clone. What is one computer's own stays out of it: where the code is, the index,
+  transcripts, `secrets.deny`. When two people add to one page, both lines stay; when both reword one line, Git stops and
+  you choose. Each journal line says who wrote it. Both commands ask first and have an `--undo`. No server, no account:
+  [sharing a wiki](https://github.com/mikedconcepcion/memcrumbs/blob/main/docs/sharing.md).
+- **[What we measured](docs/measured.md)** has every figure on memcrumbs' pages, how to run it again, and the results that
+  are not good. The [command reference](docs/cli.md) now names every option, and a test compares the two.
+- **`skills` shows what a skill's text costs:** its size and, with transcripts on, how often it was put back after a
+  summary.
+- **`check` reports unfinished merges:** conflict marks in a page, the settings or the record of approvals are errors,
+  and the session header names the file.
+- **Records say who.** `decision` and `incident` write `person:`, `verify` writes `verified_by:`, an approval writes
+  `reviewed_by:`, and `.review.json` keeps who approved each line and when. The name is `name` in
+  `~/.memcrumbs/config.toml`, else Git's `user.name`; never an email address.
+- Two people's approvals merge: Git's union merge of `.review.json` stays valid and holds both.
+
 ## [0.5.4] — 2026-10-15
 
 ### Added

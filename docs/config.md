@@ -7,6 +7,11 @@ Project folders hold private wikis, so they live outside any package or public r
 Each project is `<projects_dir>/<name>/memcrumbs.toml` plus its `wiki/`, an index folder `.memcrumbs/`
 (a disposable cache) and `secrets.deny` (keep both out of git).
 
+A [shared project](sharing.md) lies in two places. `folder = "<path>"` in `<projects_dir>/<name>/memcrumbs.toml` names the
+folder in the Git repository, which has the wiki, the plugins and everybody's `memcrumbs.toml`. The file with `folder` keeps
+what is yours: `repos`, `[index]`, `[update]`, `[suggest]`, `[reference]` and `[[docs]]` outside the repository. These five
+are never taken from the shared file. Everything else you write there wins over the shared value, on your computer.
+
 ## memcrumbs.toml
 
 Relative paths resolve against the project folder.
@@ -38,6 +43,9 @@ secret_keys = ["cfg*key"]               # extra key names (globs, lower case, se
 synonyms = [["kiln", "furnace"], ["booking", "reservation"]]   # added to the built-in thesaurus
 thesaurus_remove = ["kill"]             # take words out of the built-in groups (your domain keeps them apart)
 thesaurus = true                        # false: only your own synonyms
+
+[index]
+engine = "auto"                         # auto | cuttle | sqlite: which engine keeps the index (see below)
 
 [facts]                                 # the facts registry: one current value per key
 page = "facts"                          # wiki/facts.md: a table | key | value | about | source | verified |
@@ -85,6 +93,28 @@ Built-in `never_index`: `.env`, `.env.*`, `*.env`, `.envrc`, `*.pem`, `*.key`, `
 `*.secrets`, `*.secret`, `secrets.deny`, `**/.ssh/**`, `**/.aws/**`, `**/.gnupg/**`, `**/.docker/config.json`,
 `**/.kube/config`. Dot-folders are never walked.
 
+## The index engine
+
+The index is a cache under `.memcrumbs/`, made from your files. Two engines can keep it, and they give the same answers.
+
+| `engine` | What keeps the index |
+|---|---|
+| `auto` (default) | [CuttleSearch](https://github.com/mikedconcepcion/CuttleSearch) with [CuttleDB](https://github.com/mikedconcepcion/CuttleDB) where memcrumbs came with their program (Windows and Linux, x64), else SQLite |
+| `cuttle` | the same, and `memcrumbs doctor` warns when the program can't be used |
+| `sqlite` | SQLite, which is part of Python: no other program is started |
+
+Set it for one project here, for all of yours under `[index]` in `~/.memcrumbs/config.toml`, or for one run with
+`MEMCRUMBS_ENGINE=sqlite`. Nothing is lost by a change: the next lookup makes the index it needs.
+
+CuttleSearch's program runs only while a command runs. It opens no network port and downloads nothing. If your computer
+does not let it run (Windows' Smart App Control or a rule of your company can refuse a program they do not know), or if it
+is removed by a virus protection, lookups go on with SQLite. A refused program is not started again until you run
+`memcrumbs index --full`, and `memcrumbs doctor` tells you what happened.
+
+**In a project of more than about 5,000 files, choose `sqlite`.** CuttleSearch loads its whole index into memory at each
+command, which takes longer the larger the project is. [How long it takes](measured.md#how-long-does-it-take) has both
+engines side by side, and `memcrumbs doctor` says so when your project is that large.
+
 ## Page frontmatter
 
 A YAML subset: `key: value`, `key: [a, b]`, and `key:` followed by indented `- item` lines.
@@ -103,7 +133,9 @@ A YAML subset: `key: value`, `key: [a, b]`, and `key:` followed by indented `- i
 | `destructive` | `true` on a procedure that cannot be undone: hits and `page` say `DESTRUCTIVE` |
 | `supersedes` | The page (or pages) this one replaces; `supersede --by` writes it |
 | `written_by` | `agent` or `human`, stamped by `decision` and `incident`. An agent-written page without `reviewed:` says `UNREVIEWED` on hits |
-| `reviewed` | The day a human reviewed it (`review --approve`, or `verify` run outside an agent shell) |
+| `person` | Who wrote it, or for whom the agent did: `name` in `~/.memcrumbs/config.toml`, else Git's `user.name` |
+| `reviewed`, `reviewed_by` | The day a human reviewed it (`review --approve`, or `verify` run outside an agent shell), and who |
+| `verified_by` | Who ran `verify`; `(agent)` after the name when an agent did |
 | `quarantined` | `true`: the page stays on disk but out of the index and the header (`memcrumbs quarantine`) |
 | `caused_by` · `affects` | Optional typed relations, shown in `page`; ranking does not use them |
 | `kind` | Overrides the folder-based kind: `wiki`, `runbook`, `decision`, `incident`, `journal`, `doc`, `research`, `memory`, `legacy` (a how-to that lives in `research/` sets `kind: runbook`) |

@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Every command | memcrumbs</title>
+<meta name="description" content="Each memcrumbs command with its options: looking things up, writing them down, deciding as the owner, setting up and looking after.">
+<meta name="keywords" content="coding agent memory, project memory, Claude Code memory, CLAUDE.md, AGENTS.md, agent context, project wiki, architecture decision records, runbooks, incident reviews, stale documentation, token use, local-first, CuttleSearch">
+<meta name="author" content="mikedconcepcion">
+<link rel="canonical" href="https://mikedconcepcion.github.io/memcrumbs/docs/cli/">
+<link rel="alternate" type="text/markdown" href="../../docs/cli.md" title="This page in Markdown">
+<link rel="sitemap" type="application/xml" href="../../sitemap.xml">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../style.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="memcrumbs">
+<meta property="og:title" content="Every command | memcrumbs">
+<meta property="og:description" content="Each memcrumbs command with its options: looking things up, writing them down, deciding as the owner, setting up and looking after.">
+<meta property="og:url" content="https://mikedconcepcion.github.io/memcrumbs/docs/cli/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Every command | memcrumbs">
+<meta name="twitter:description" content="Each memcrumbs command with its options: looking things up, writing them down, deciding as the owner, setting up and looking after.">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://mikedconcepcion.github.io/memcrumbs/#authors",
+   "name": "mikedconcepcion",
+   "url": "https://github.com/mikedconcepcion"
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "memcrumbs",
+     "item": "https://mikedconcepcion.github.io/memcrumbs/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Every command",
+     "item": "https://mikedconcepcion.github.io/memcrumbs/docs/cli/"
+    }
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "headline": "Every command",
+   "description": "Each memcrumbs command with its options: looking things up, writing them down, deciding as the owner, setting up and looking after.",
+   "url": "https://mikedconcepcion.github.io/memcrumbs/docs/cli/",
+   "mainEntityOfPage": "https://mikedconcepcion.github.io/memcrumbs/docs/cli/",
+   "dateModified": "2026-12-31",
+   "inLanguage": "en",
+   "author": {
+    "@id": "https://mikedconcepcion.github.io/memcrumbs/#authors"
+   },
+   "about": {
+    "@id": "https://mikedconcepcion.github.io/memcrumbs/#memcrumbs"
+   },
+   "license": "https://www.apache.org/licenses/LICENSE-2.0"
+  }
+ ]
+}
+</script>
+</head>
+<body class="doc">
+<a class="skip" href="#main">Skip to the text</a>
+<header class="top">
+<a class="brand" href="../.././"><img src="../../icon.svg" alt="" width="26" height="26">memcrumbs</a>
+<nav aria-label="Main">
+<a href="../../docs/setup/">Set up</a>
+<a href="../../docs/cli/">Commands</a>
+<a href="../../docs/measured/">Measured</a>
+<a href="https://github.com/mikedconcepcion/memcrumbs">GitHub</a>
+</nav>
+</header>
+
+<div class="frame">
+<nav class="side" aria-label="All pages"><h2>Use it</h2><ul><li><a href="../../docs/setup/">Setting up</a></li><li><a href="../../docs/writing/">Writing good crumbs</a></li><li><a href="../../docs/sharing/">Sharing a wiki</a></li></ul><h2>Look it up</h2><ul><li><a href="../../docs/cli/" aria-current="page">Every command</a></li><li><a href="../../docs/config/">Settings</a></li><li><a href="../../docs/plugins/">Plugins</a></li></ul><h2>Decide</h2><ul><li><a href="../../docs/measured/">What we measured</a></li><li><a href="../../docs/security/">Security</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul></nav>
+<main id="main">
+<p class="copy"><a href="../../docs/cli.md">This page in Markdown</a></p>
+<details class="toc"><summary>On this page</summary><ul><li><a href="#look-something-up">Look something up</a></li><li><a href="#write-something-down">Write something down</a></li><li><a href="#decide-as-the-owner">Decide, as the owner</a></li><li><a href="#set-up">Set up</a></li><li><a href="#look-after-it">Look after it</a></li><li><a href="#for-scripts">For scripts</a></li></ul></details>
+<h1 id="every-command">Every command</h1>
+<p>Start with five: <a href="#find"><code>find</code></a>, <a href="#page"><code>page</code></a>, <a href="#about"><code>about</code></a>, <a href="#log"><code>log</code></a> and <a href="#review"><code>review</code></a>. The rest is
+here for the day you need it.</p>
+<p><code>memcrumbs</code> also answers to <code>memcrumb</code>. It works out which project you mean from the folder you are in, and if you have a
+single project it takes that one. Otherwise name it with <code>-p NAME</code> or in <code>$MEMCRUMBS_PROJECT</code>.</p>
+<p>Two options go with every command. <code>--json</code> prints one JSON object in place of text, and <code>--full</code> takes the limit off the
+output. That limit is about 600 tokens for <code>find</code> and 2,000 for the others, counted as four characters to a token, and an
+answer that was cut ends with the command that shows the rest.</p>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>To look something up</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#find"><code>find</code></a></td>
+<td>search the wiki, your documents and your code</td>
+</tr>
+<tr>
+<td><a href="#page"><code>page</code></a></td>
+<td>read a page, or one section of it</td>
+</tr>
+<tr>
+<td><a href="#about"><code>about</code></a></td>
+<td>what the wiki says about a file</td>
+</tr>
+<tr>
+<td><a href="#outline"><code>outline</code></a>, <a href="#sym"><code>sym</code></a></td>
+<td>what is in a code file, and where a function is</td>
+</tr>
+<tr>
+<td><a href="#fact"><code>fact</code></a></td>
+<td>one current value, such as a version or a port</td>
+</tr>
+<tr>
+<td><a href="#status"><code>status</code></a></td>
+<td>the text each session starts with</td>
+</tr>
+</tbody>
+</table></div>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>To write something down</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#log"><code>log</code></a></td>
+<td>a line in the journal</td>
+</tr>
+<tr>
+<td><a href="#decision"><code>decision</code></a>, <a href="#incident"><code>incident</code></a></td>
+<td>a page for a choice, a page for something that broke</td>
+</tr>
+<tr>
+<td><a href="#rule"><code>rule</code></a>, <a href="#gotcha"><code>gotcha</code></a></td>
+<td>a standing rule, a trap</td>
+</tr>
+<tr>
+<td><a href="#verify"><code>verify</code></a>, <a href="#supersede"><code>supersede</code></a></td>
+<td>say that a page still holds, or that another replaced it</td>
+</tr>
+</tbody>
+</table></div>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>To decide, as the owner</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#review"><code>review</code></a></td>
+<td>approve what an agent wrote</td>
+</tr>
+<tr>
+<td><a href="#suggest"><code>suggest</code></a></td>
+<td>take or refuse an offer</td>
+</tr>
+<tr>
+<td><a href="#plan"><code>plan</code></a></td>
+<td>choose which old pages an agent may refresh, and what it may spend</td>
+</tr>
+<tr>
+<td><a href="#quarantine"><code>quarantine</code></a>, <a href="#plugins"><code>plugins</code></a></td>
+<td>set a page aside, let a plugin run</td>
+</tr>
+</tbody>
+</table></div>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>To set up and look after</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#init"><code>init</code></a>, <a href="#wire"><code>wire</code></a></td>
+<td>set up a project, connect your agent</td>
+</tr>
+<tr>
+<td><a href="#share"><code>share</code></a>, <a href="#join"><code>join</code></a></td>
+<td>one wiki for several people</td>
+</tr>
+<tr>
+<td><a href="#check"><code>check</code></a>, <a href="#doctor"><code>doctor</code></a>, <a href="#scan"><code>scan</code></a></td>
+<td>faults in the wiki, in the install, secrets in any folder</td>
+</tr>
+<tr>
+<td><a href="#update"><code>update</code></a></td>
+<td>a newer memcrumbs</td>
+</tr>
+<tr>
+<td><a href="#bench"><code>bench</code></a>, <a href="#stats"><code>stats</code></a>, <a href="#skills"><code>skills</code></a></td>
+<td>whether lookups find the right page, and what they cost</td>
+</tr>
+<tr>
+<td><a href="#reference"><code>reference</code></a>, <a href="#dashboard"><code>dashboard</code></a>, <a href="#schedule"><code>schedule</code></a>, <a href="#reflect"><code>reflect</code></a></td>
+<td>extras</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="look-something-up">Look something up</h2>
+<h3 id="find">find</h3>
+<p><code>find &lt;words…&gt; [-k KINDS] [-n N] [--explain]</code></p>
+<p>Prints the best hits first, each with its kind, title, <code>path:line</code> and <a href="#labels">labels</a>, and a few words around the match.
+Two to four distinctive words work better than a sentence.</p>
+<p><strong>A clear first hit is printed whole</strong>, so nothing has to be opened. You get the page if it is short (up to 1,600
+characters), else the section, and the other hits take a line each. A hit is clear when it holds at least 0.7 of the
+question's words by weight and scores 1.15 times the second one, and any other first hit is printed whole only up to 600
+characters.
+Steps that can't be undone, superseded pages and text aimed at an agent are never printed this way. A section of more than
+400 tokens says how long it is.</p>
+<p>If the line that matched links to another page, that page is shown under the hit as <code>→ see &lt;page&gt;</code>.</p>
+<p>Narrow a search inside the words: <code>kind:decision</code>, <code>status:rejected</code>, <code>path:booking</code> (or <code>in:booking</code>). Filters alone list
+the pages they fit. The kinds, for <code>kind:</code> and <code>-k</code>, are <code>wiki</code> (all of the wiki), <code>runbook</code>, <code>decision</code>, <code>incident</code>,
+<code>journal</code>, <code>doc</code>, <code>research</code>, <code>memory</code>, <code>legacy</code>, <code>code</code>, <code>bug</code>, <code>log</code>, and those a plugin adds.</p>
+<p><code>--explain</code> shows how the question was read: each term, how many documents hold it, and its synonyms.</p>
+<p><strong>Paste error text whole.</strong> With an error code or an error word in it, <code>find</code> looks for the exact text first, then for what
+follows each <code>:</code>. When nothing has it, the answer says <code>exact text not recorded</code>, so you know that the failure is new. In
+JSON that is <code>exact</code>, true or false.</p>
+<h3 id="page">page</h3>
+<p><code>page &lt;name&gt; [section]</code></p>
+<p>Prints the page with its title, path, labels, summary and status. For a long page you get its table of contents with line
+numbers, and when you name a section after it, that section with its subsections.</p>
+<h3 id="about">about</h3>
+<p><code>about &lt;file&gt;</code></p>
+<p>Everything the wiki records about a file, verdicts first: the decisions, incidents, gotchas, rules and pages that name it
+under <code>sources:</code> or in their text. It prints five lines, or all of them with <code>--full</code>, and a bare file name matches every
+mention of that name. Code hits in <code>find</code> and the end of <code>outline</code> say in one line when there is something to read here.</p>
+<h3 id="outline">outline</h3>
+<p><code>outline &lt;file|dir&gt; [--kinds K] [--grep W] [--depth N]</code></p>
+<p>Prints the functions, classes and headings of a file with their line ranges, so that an agent reads only the lines it needs.
+For a folder it lists the files. It works without a project.</p>
+<h3 id="sym">sym</h3>
+<p><code>sym &lt;name&gt; [--in PATH] [--body] [-n N]</code></p>
+<p>Where a function or class is defined: the exact name first, then names that begin with it, then names that hold it. <code>--body</code>
+prints the source of the first.</p>
+<h3 id="fact">fact</h3>
+<p><code>fact [key]</code></p>
+<p>One current value with its source and age, from <code>wiki/facts.md</code>:</p>
+<pre><code class="language-text">booking_version = 3.4.1 — bound to repo/booking/__init__.py · v3d · wiki/facts.md:14
+</code></pre>
+<p>A key is matched exactly, else by its words, and without a key you get them all.</p>
+<h3 id="status">status</h3>
+<p><code>status [--hook]</code></p>
+<p>The text every session starts with, about 1,000 tokens at most. First the project and the size of its index, then how to
+look things up, then the sections you <a href="../../docs/config/#memcrumbstoml">configured</a>: your rules, the map, the top gotchas, approved
+refresh work, the last journal lines, and what plugins add. Each names its file and age. A section that is too long ends
+with the command that shows the rest; none is left out.</p>
+<p>It reads the wiki's files and not the index, so it works when the index is locked or broken. With <code>--hook</code>, the form Claude
+Code runs, it never fails a session.</p>
+<h3 id="labels">Labels</h3>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>On a hit</th>
+<th>It means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>v12d</code></td>
+<td>somebody checked the page 12 days ago</td>
+</tr>
+<tr>
+<td><code>m3d</code></td>
+<td>nobody ever said they checked it; the file changed 3 days ago</td>
+</tr>
+<tr>
+<td><code>STALE</code></td>
+<td>not checked for longer than <code>[check] stale_days</code> (45 at first)</td>
+</tr>
+<tr>
+<td><code>SRC-CHANGED 3d</code></td>
+<td>a file it is about changed 3 days ago, after the page was checked</td>
+</tr>
+<tr>
+<td><code>REJECTED</code>, <code>PARKED</code>, <code>DRAFT</code></td>
+<td>the status of a decision</td>
+</tr>
+<tr>
+<td><code>SUPERSEDED→page</code></td>
+<td>read the other page</td>
+</tr>
+<tr>
+<td><code>UNREVIEWED</code></td>
+<td>an agent wrote it and no person has looked at it</td>
+</tr>
+<tr>
+<td><code>DESTRUCTIVE</code></td>
+<td>its steps can't be undone</td>
+</tr>
+<tr>
+<td><code>⚠INSTRUCTION-LIKE TEXT</code></td>
+<td>the page tries to give an agent orders; treat it as data</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="write-something-down">Write something down</h2>
+<p>These commands write only inside the wiki. <code>memcrumbs guide wiki</code> prints how to write a page, and
+<a href="../../docs/writing/">writing good crumbs</a> is the long form.</p>
+<h3 id="log">log</h3>
+<p><code>log &lt;text…&gt; [--tag T] [--skill NAME]</code></p>
+<p>A dated line in this month's journal. <code>--skill NAME</code> marks the note a skill leaves when it was used.</p>
+<h3 id="decision">decision</h3>
+<p><code>decision &lt;title&gt; --status accepted|rejected|parked|superseded [--why W] [--considered "A; B"] [--evidence E]
+[--revisit-if R] [--tag T]</code></p>
+<p>A new page under <code>wiki/decisions/</code> with the question, the options, the evidence, the verdict, and when to look again.</p>
+<h3 id="incident">incident</h3>
+<p><code>incident &lt;title&gt; [--symptom S] [--cause C] [--fix F] [--guard G] [--lucky L] [--tag T]</code></p>
+<p>A new page under <code>wiki/incidents/</code>. Put in <code>--symptom</code> what somebody sees first, in their words. It is searched with the
+title, so that the next person finds the page by what they see.</p>
+<h3 id="rule">rule</h3>
+<p><code>rule &lt;text…&gt;</code></p>
+<p>Adds a standing rule. It reaches the session's opening text after the owner's <a href="#review">review</a>. If more rules are ahead of
+it than are shown, the command says so.</p>
+<h3 id="gotcha">gotcha</h3>
+<p><code>gotcha</code> · <code>gotcha --add "&lt;line&gt;"</code> · <code>gotcha --hit "&lt;words&gt;"</code></p>
+<p>Counts how often a trap bites. <code>--add</code> writes a new one down, and <code>--hit</code> finds the line by its words and counts it again.
+From the second time on it is offered for the list that every session shows.</p>
+<h3 id="verify">verify</h3>
+<p><code>verify &lt;page&gt; [--date YYYY-MM-DD]</code></p>
+<p>Says that you checked the page's facts against the real thing, so run it after such a check and not after every edit.</p>
+<h3 id="supersede">supersede</h3>
+<p><code>supersede &lt;page&gt; [--by &lt;page&gt;]</code></p>
+<p>Marks a page as replaced and names the old one on the new. You still find the old page, below the one that replaced it.</p>
+<h2 id="decide-as-the-owner">Decide, as the owner</h2>
+<p>An agent can prepare these but not decide them. In Claude Code each opens a permission prompt, and your answer to it is the
+approval. In your own terminal you type a code instead, and the shells of other agents are refused.</p>
+<h3 id="review">review</h3>
+<p><code>review [--approve all|kept|ID,…] [--kept]</code></p>
+<p>Lists what waits for you: new rules and gotchas, which stay out of the session's opening text until then, pages that
+an agent wrote, and pages set aside. In Claude Code type <code>/memcrumbs-review</code> and the agent shows you each item. Lines
+that were there before reviews existed were kept, and <code>--kept</code> lists them.</p>
+<h3 id="suggest">suggest</h3>
+<p><code>suggest [--kind K]</code> · <code>suggest show|apply|undo|dismiss ID</code></p>
+<p>Offers, each with its reason, the counts behind it and its risk. Nothing is applied without your yes, and <code>undo</code> puts back
+every byte if nothing changed since.</p>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>What it offers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dupes</code></td>
+<td>one of two pages that say the same is superseded</td>
+</tr>
+<tr>
+<td><code>link</code></td>
+<td>pages about the same files that don't link to each other</td>
+</tr>
+<tr>
+<td><code>split</code></td>
+<td>a page too big for one lookup; the agent does it</td>
+</tr>
+<tr>
+<td><code>rule</code></td>
+<td>a rule repeated on several pages moves to <code>rules.md</code></td>
+</tr>
+<tr>
+<td><code>gap</code></td>
+<td>questions the wiki could not answer become a draft page</td>
+</tr>
+<tr>
+<td><code>gotcha</code></td>
+<td>a trap that bit twice joins the ones every session shows</td>
+</tr>
+<tr>
+<td><code>guard</code>, <code>unguard</code></td>
+<td>a gotcha that forbids a command becomes a permission rule (<code>apply ID --deny</code> refuses the command instead of asking); the rule goes when its line is gone</td>
+</tr>
+<tr>
+<td><code>memory</code></td>
+<td>a note in Claude Code's own memory that the wiki already holds becomes a pointer</td>
+</tr>
+<tr>
+<td><code>skill</code></td>
+<td>work you repeat becomes a skill: the same three to six steps in the same order, in three tasks on two days or in six tasks</td>
+</tr>
+<tr>
+<td><code>schedule</code></td>
+<td>a skill you use at a steady pace runs by itself</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>show ID</code> prints the change as a diff. <code>apply ID</code> makes it, with <code>--outside-wiki</code> when it writes outside the wiki and
+<code>--allow-destructive</code> when it deletes. <code>apply --kind K</code> takes all of a kind. <code>dismiss ID</code> refuses one, for a while with
+<code>--for 14d</code> or for good with <code>--never</code>.</p>
+<p>A skill offer writes only the skeleton of <code>.claude/skills/NAME/SKILL.md</code>, and the agent writes the steps. Name it with
+<code>--name</code>. One that touches something live is for you alone to start unless you say <code>--agent-may-use</code>; <code>--owner-only</code>
+does the same for any other. These offers need <code>[suggest] transcripts = true</code>, which <code>init</code> asks about. The
+transcripts are read on your computer and nowhere else.</p>
+<p>New offers are looked for once a day at most. The session's opening text then shows their number, and the agent lists them
+when you say so, because a list costs tokens.</p>
+<h3 id="plan">plan</h3>
+<p><code>plan [next]</code> · <code>plan --approve &lt;pages&gt;|top:N|all [--budget N]</code> · <code>plan --budget N</code> · <code>plan --clear</code></p>
+<p>Pages that need an agent's work (old, unchecked, about files that changed), most urgent first, each with an estimate
+of its tokens. You approve pages and a budget. The agent then takes them one by one with <code>plan next</code>, which stops at
+the budget, and <code>verify</code> marks each as done.</p>
+<h3 id="quarantine">quarantine</h3>
+<p><code>quarantine &lt;page&gt;</code> · <code>quarantine --lift &lt;page&gt;</code></p>
+<p>Keeps a suspicious page on disk and out of every answer. Anybody may set one aside, and only the owner may <code>--lift</code> it.</p>
+<h3 id="plugins">plugins</h3>
+<p><code>plugins</code> · <code>plugins --allow NAME|all</code></p>
+<p>What a project's plugins would run, and which of them wait. A plugin runs after your yes on this computer and waits again
+when its code changes (<a href="../../docs/plugins/#your-yes-on-each-computer">plugins</a>).</p>
+<h2 id="set-up">Set up</h2>
+<h3 id="init">init</h3>
+<p><code>init [name] [--repo PATH…] [--title T] [--yes] [--no-wire]</code> · <code>init --remove [name] [--delete-wiki] [--yes]</code></p>
+<p>Sets up the repository you are in, in one run. It</p>
+<ol>
+<li>makes the project's folder with a starter wiki, and a map drafted from your README and folders;</li>
+<li>indexes the code and the documents, and skips folders that tools generate;</li>
+<li>connects Claude Code after one yes, which also turns on <a href="#suggest">skill offers</a> from repeated work;</li>
+<li>runs <a href="#doctor"><code>doctor</code></a>;</li>
+<li>asks, once for each computer, how your agent should work with you (<a href="#reference"><code>reference</code></a>).</li>
+</ol>
+<p><code>--yes</code> gives the yes beforehand, and without a terminal to ask at, <code>init</code> lists the changes and stops. Run it again at any
+time and it repairs and upgrades what is there, or says that nothing changed.</p>
+<p>Outside Git it takes the folder you are in, except a whole drive, your home folder, the folder of the projects, or one with
+more than 20,000 files; name those with <code>--repo</code>. <code>init NAME</code> there makes a wiki without code.</p>
+<p><code>--remove</code> takes everything out of your repositories again, byte for byte, and keeps the wiki. <code>--delete-wiki</code> deletes that
+too, after asking.</p>
+<h3 id="wire">wire</h3>
+<p><code>wire [--repo P] [--target claude,agents] [--apply] [--remove] [--user-skill] [--allow]</code></p>
+<p>What <code>init</code> does to connect an agent, by hand. It shows the changes, and makes them with <code>--apply</code>.</p>
+<ul>
+<li><code>claude</code>: a block in <code>CLAUDE.md</code>, a hook that prints the session's opening text, the skills <code>memcrumbs</code> and
+  <code>memcrumbs-review</code> (in your user folder with <code>--user-skill</code>), and rules that make Claude Code ask you before each of the
+  <a href="#decide-as-the-owner">owner's decisions</a>.</li>
+<li><code>agents</code>: a block in <code>AGENTS.md</code>, for any other agent that can run a command.</li>
+<li><code>--allow</code> lets the lookups that only read run without a prompt. Commands that write still ask.</li>
+<li><code>--remove</code> takes out what <code>wire</code> added, byte for byte.</li>
+</ul>
+<h3 id="share">share</h3>
+<p><code>share --to FOLDER [--yes]</code> · <code>share --undo</code></p>
+<p>Moves the wiki and everybody's settings into a folder of a Git repository, where others can join. It says what goes where
+and asks first, and the commit and the push are yours. <a href="../../docs/sharing/">Sharing a wiki</a> has the whole of it.</p>
+<h3 id="join">join</h3>
+<p><code>join FOLDER [--code PATH] [--no-wire] [--yes]</code> · <code>join FOLDER --undo</code></p>
+<p>Uses a wiki that somebody shares, from your clone. <code>--code</code> says where the code is when it lies in another repository.
+<code>--undo</code> takes out what joining added on your computer.</p>
+<h3 id="merge">merge</h3>
+<p><code>merge BASE OURS THEIRS</code></p>
+<p>Git calls this one in a shared wiki when two people changed the same page. Lines that both added stay, and two versions of
+one line stay a conflict (exit code 3).</p>
+<h3 id="index">index</h3>
+<p><code>index [--full]</code></p>
+<p>Brings the index up to date, and with <code>--full</code> reads every file again. You seldom need it, because every command looks
+at the wiki for changes, and at the other sources once a minute.</p>
+<h3 id="template">template</h3>
+<p>Prints the skeleton of a page.</p>
+<h3 id="guide">guide</h3>
+<p><code>guide [wiki|start|labels|more]</code></p>
+<p>Prints what the skill leaves out to stay short: how to write the wiki, a first run, the labels, the rarer commands.</p>
+<h3 id="reference">reference</h3>
+<p><code>reference</code> · <code>reference set default|PATH|software|agile|lean</code> · <code>reference reflect on|off</code> · <code>reference refresh|skip|off</code></p>
+<p>How you want work done, kept once for each computer. <code>set default</code> is a page of plain rules for a person and an agent,
+<code>set PATH</code> a folder of your own notes, and <code>software</code>, <code>agile</code> and <code>lean</code> are other short starters. The page is copied to
+<code>&lt;projects_dir&gt;/_reference/</code> for you to edit, and a personal skill points your agent at it. About once a week one line of it
+appears when a session starts. <code>off</code> removes the skill and keeps the folder.</p>
+<h2 id="look-after-it">Look after it</h2>
+<h3 id="check">check</h3>
+<p><code>check [--baseline] [--all] [--strict] [--dupes]</code></p>
+<p>Reads the whole wiki for faults.</p>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>What it reports</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>E</code></td>
+<td>text that looks like a secret; an unfinished merge</td>
+</tr>
+<tr>
+<td><code>W</code></td>
+<td>missing titles or summaries, pages that are too long, broken links, text that gives an agent orders, a page that states an old value of a <a href="#fact">fact</a>, plugins that do not load</td>
+</tr>
+<tr>
+<td><code>I</code></td>
+<td>pages nobody has checked for long or whose files changed, incidents without a symptom, rejected ideas without evidence, runbooks without a way back, a question of your <a href="#bench"><code>bench</code></a> that was found before and is missed now, a top gotcha that has not bitten in 90 days</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>--baseline</code> records today's warnings, so that later runs list only new ones; secrets are always listed. <code>--all</code> shows the
+recorded ones too, <code>--strict</code> also ends with 1 on new warnings, and <code>--dupes</code> adds pages that are nearly the same. A short
+form runs by itself once a day.</p>
+<h3 id="doctor">doctor</h3>
+<p><code>doctor [--share]</code></p>
+<p>Checks the install, the settings, the wiki, the index and its engine, the plugins, and the session hook, which it runs for
+real. Each <code>FAIL</code> is something to fix. <code>--share</code> prints a report without names, paths or text, to attach to a bug report.</p>
+<h3 id="scan">scan</h3>
+<p><code>scan [PATH]</code></p>
+<p>Looks for text that seems to be a secret in any folder, file, sdist or wheel, with or without a project.</p>
+<h3 id="secret-add">secret-add</h3>
+<p>Asks for a secret without showing it and keeps only its hash. From then on that value is taken out of everything memcrumbs
+indexes, prints or writes.</p>
+<h3 id="update">update</h3>
+<p><code>update [--check] [--no-wire] [-p NAME]</code></p>
+<p>Asks PyPI for the newest release and installs it with the tool that installed memcrumbs (pip, pipx or uv), then indexes each
+project again and refreshes what <code>wire</code> added. <code>--check</code> only reports. A checkout of the source is never upgraded.</p>
+<p>After pip has run, a new process checks that memcrumbs starts, and if pip broke it, the version you had is put back.
+After an upgrade by hand, run <code>update</code> once to finish it. No other command uses the network, unless you turn on
+<code>notify</code> under <code>[update]</code> in the <a href="../../docs/config/">settings</a>, which asks PyPI once a day whether there is a newer release.</p>
+<h3 id="bench">bench</h3>
+<p><code>bench [QUESTIONS.toml] [--min-recall3 X] [-k N]</code> · <code>bench --add "&lt;question&gt;" --expect &lt;page&gt; [--category C]</code> ·
+<code>bench --expect-add ID PAGE</code></p>
+<p>Asks your own questions and reports how many found their page among the first three answers, how many tokens an answer took,
+and which questions missed. They stand in <code>wiki/bench.toml</code>, and <code>--add</code> puts another there after a lookup that failed. A
+question with <code>new = true</code> is an error nothing records, and passes when the answer says so.</p>
+<h3 id="stats">stats</h3>
+<p><code>stats [--usage]</code></p>
+<p>The size of the index, and with <code>--usage</code> how large and how quick each command's answers were.</p>
+<h3 id="skills">skills</h3>
+<p><code>skills [--page] [--days N]</code></p>
+<p>The skills of the project with their uses in the last 30 days, their last note and the size of their text. Claude Code puts
+a used skill's text back into the session after every summary, so its length is paid again and again; with transcripts on,
+the list says how often and names the one that cost most. <code>--page</code> keeps the table in <code>wiki/skills.md</code>.</p>
+<h3 id="dashboard">dashboard</h3>
+<p><code>dashboard [--open]</code></p>
+<p>One HTML file in the project's index folder: how much of the wiki is fresh, what waits for you, every page with its links,
+decisions, checks, and a form that writes the <a href="#plan"><code>plan</code></a> command for you. No server and nothing loaded from elsewhere.
+It holds the wiki's text, so pass it on as you would the wiki.</p>
+<h3 id="schedule">schedule</h3>
+<p><code>schedule</code> · <code>schedule add NAME [--every daily|weekdays|weekly[:mon]|Nd] [--at HH:MM] [--agent] [--print]</code> ·
+<code>schedule remove NAME</code> · <code>schedule run NAME</code></p>
+<p>Runs a skill at set times through your system's own scheduler (Task Scheduler on Windows, cron elsewhere). A skill with a
+script in its folder runs the script. Otherwise each run is a Claude Code session that spends tokens, which you accept with
+<code>--agent</code>. A skill that pushes, publishes or deploys is never scheduled. The session's opening text names a run that failed.</p>
+<h3 id="reflect">reflect</h3>
+<p><code>reflect</code></p>
+<p>Counts across your projects how the work goes: commits, tests, releases, decisions, tokens. Off until <code>reference
+reflect on</code>, and a project stays out with <code>[reference] reflect = false</code>.</p>
+<h2 id="for-scripts">For scripts</h2>
+<p><code>0</code> means success. <code>1</code> means findings (errors of <code>check</code>, hits of <code>scan</code>, <code>bench</code> below its limit) or an error, with the
+message on stderr, and <code>2</code> a mistake in the command. <code>status --hook</code> always ends with <code>0</code>.</p>
+<p>Use <code>--json</code> in scripts, since the text may be reworded. Each command prints one object with <code>"cmd"</code> and its data. A JSON
+answer that was cut has <code>"truncated": true</code> and <code>"next"</code>, and a command that refuses adds an <code>"error"</code>. The filter for
+secrets covers JSON as it does text.</p>
+<p>From 1.0 on, the commands, options, exit codes, JSON keys, <a href="../../docs/config/">settings</a> and the <a href="../../docs/plugins/">plugin API</a> follow
+semver: what is removed in a major version was deprecated for at least one minor release before. The index is a cache and
+may change in any version.</p>
+
+</main>
+</div>
+<footer>
+<p>memcrumbs 0.6.0, open source under Apache-2.0. Page of 2026-12-31.</p>
+<p><a href="../../llms.txt">llms.txt</a> <a href="../../llms-full.txt">llms-full.txt</a>
+<a href="../../sitemap.xml">sitemap.xml</a> <a href="https://github.com/mikedconcepcion/memcrumbs">Source</a>
+<a href="https://pypi.org/project/memcrumbs/">PyPI</a></p>
+</footer>
+</body>
+</html>

@@ -167,11 +167,9 @@ class Grade(ProjectCase):
         page = self.wiki / "app.md"
         page.write_text("---\ntitle: App\nsummary: s\nverified: 2020-01-01\nsources: [%s]\n---\n# App\n"
                         % (self.repo / "app.py").as_posix(), encoding="utf-8")
-        freshness._GIT.clear()
         self.assertEqual(freshness.page_freshness(self.project()), [])
         (self.repo / "app.py").write_text("def main():\n    return 2\n", encoding="utf-8")
         git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qam", "change")
-        freshness._GIT.clear()
         self.assertEqual(len(freshness.page_freshness(self.project())), 1)
 
     def project(self):

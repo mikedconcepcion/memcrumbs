@@ -10,10 +10,9 @@ changed and rewrites the page, which costs model tokens. So nothing here runs on
 State lives in the index folder (plan.json); estimates are chars/4 and labelled as such."""
 import json
 import math
-import subprocess
 import time
 
-from memcrumbs import freshness, markdown, writeset
+from memcrumbs import freshness, git_times, markdown, writeset
 from memcrumbs.guard import instruction_like
 from memcrumbs.util import shq, posix, read_text
 
@@ -58,11 +57,11 @@ def hits(project):
 def _changed_tokens(path, since):
     """Est. tokens to read what changed in a source file since a date: the git diff size when possible."""
     size = path.stat().st_size
-    root = freshness._git_root(path)
+    root = git_times.root_of(path)
     if root:
-        base = freshness._git(root, "rev-list", "-1", "--before=%s" % since, "HEAD")
+        base = git_times.run(root, "rev-list", "-1", "--before=%s" % since, "HEAD")
         if base and base.strip():
-            num = freshness._git(root, "diff", "--numstat", base.strip(), "--", path.relative_to(root).as_posix())
+            num = git_times.run(root, "diff", "--numstat", base.strip(), "--", path.relative_to(root).as_posix())
             if num and num.split():
                 parts = num.split()
                 if parts[0].isdigit() and parts[1].isdigit():
@@ -74,7 +73,7 @@ def _changed_tokens(path, since):
 
 def _git_hint(path, since):
     """The exact command that shows what changed in a source since the page was verified."""
-    root = freshness._git_root(path)
+    root = git_times.root_of(path)
     if root:
         return "git -C %s log -p --since=%s -- %s" % (posix(root), since, path.relative_to(root).as_posix())
     return "%s (not in git: compare it with the page by hand)" % posix(path)
@@ -92,8 +91,9 @@ def candidates(project, lint_findings=None, today=None):
                   "frontmatter" if msg.startswith("frontmatter missing") else "too-long" if "split it" in msg else None)
         if reason:
             by_page.setdefault(where, set()).add(reason)
-    counts = hits(project)
-    out = []
+    counts, out = hits(project), []
+    times = freshness.source_times(project, [freshness.page_meta(p) for p in project.wiki_pages()
+                                             if "sources-changed" in by_page.get(project.rel(p), ())])
     for p in project.wiki_pages():
         rel = project.rel(p)
         meta, body, _ = markdown.frontmatter(read_text(p))
@@ -103,7 +103,7 @@ def candidates(project, lint_findings=None, today=None):
             reasons.add("unverified")
         if not reasons:
             continue
-        moved = freshness.changed_sources(project, meta, today) if "sources-changed" in reasons else []
+        moved = freshness.changed_sources(project, meta, today, times) if "sources-changed" in reasons else []
         since = str(meta.get("verified") or "")
         tokens = OVERHEAD + math.ceil(p.stat().st_size / 4) + sum(_changed_tokens(s, since) for s in moved)
         n = counts.get(rel, 0)

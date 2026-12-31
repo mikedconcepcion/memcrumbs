@@ -6,7 +6,7 @@ import tarfile
 import zipfile
 from pathlib import Path
 
-from memcrumbs import writeset
+from memcrumbs import identity, writeset
 from memcrumbs.redact import RedactionError
 from memcrumbs.util import posix, read_text, split_lines
 
@@ -22,14 +22,16 @@ def log(out, project, text, tag=None, skill=None):
     now = dt.datetime.now()
     f = project.wiki / "journal" / now.strftime("%Y-%m.md")
     if not f.exists():
+        began = now.replace(day=1) if project.shared else now        # the same page from everybody who begins the month
         try:
             writeset.create_new(project, f, "---\ntitle: Journal %s\nsummary: dated one-line log of what happened "
                                 "(episodic memory)\nverified: %s\ntags: [journal]\n---\n"
-                                % (now.strftime("%Y-%m"), now.strftime("%Y-%m-%d")))
+                                % (now.strftime("%Y-%m"), began.strftime("%Y-%m-%d")))
         except FileExistsError:
             pass                                     # another log call made it a moment ago
-    line = "- %s %s%s\n" % (now.strftime("%Y-%m-%d %H:%M"), project.redact(" ".join(text.split())),
-                            (" #" + tag) if tag else "")
+    who = identity.signed() if project.shared else None          # several people write one journal
+    line = "- %s %s%s%s\n" % (now.strftime("%Y-%m-%d %H:%M"), project.redact(" ".join(text.split())),
+                              " · " + who if who else "", (" #" + tag) if tag else "")
     writeset.append_text(project, f, line)
     out.set(path=project.rel(f), line=line.strip())
     if skill:
@@ -61,7 +63,10 @@ def journal_tail(project, n=3):
     files = sorted(jdir.glob("*.md")) if jdir.exists() else []
     out = []
     for f in reversed(files):
-        out = [ln for ln in read_text(f).splitlines() if ln.startswith("- ")][-n:] + out
+        lines = [ln for ln in read_text(f).splitlines() if ln.startswith("- ")]
+        if project.shared:                           # a merge puts one person's day after the other's
+            lines.sort(key=lambda ln: ln[2:18])
+        out = lines[-n:] + out
         if len(out) >= n:
             break
     return out[-n:], (files[-1] if files else None)

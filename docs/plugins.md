@@ -14,6 +14,23 @@ never stops a command: `status` shows one line about it, `check` reports it, and
 Its documents stay in the index, no longer refreshed, until it loads again; once it is out of `plugins`, they
 leave the index. `index` names the count either way.
 
+## Your yes on each computer
+
+A plugin is code that runs with your rights at every command, the session header included, and a project's folder can
+come from a colleague or a clone. So a plugin file runs only after the owner's yes on this computer:
+
+```
+memcrumbs plugins                       # what this project would run, the files, and which wait
+memcrumbs plugins --allow plugins/myapp.py
+```
+
+The yes covers every file Python could import from the plugin's folder. When one of them changes or a new one appears,
+the plugin waits again and `plugins` names the file. It is kept in `~/.memcrumbs/plugins.json`, never in the project.
+A module that is not an installed package is treated the same way. Packs that ship with memcrumbs and packages you
+installed run without asking. Until the yes, commands work without the plugin and its documents stay in the index.
+
+On a machine with nobody at it, such as a test runner, `MEMCRUMBS_ALLOW_PLUGINS=1` allows them all.
+
 ## The API
 
 A plugin module defines `register(api)`. `api.version == 1`. `api.project` is the project (`name`, `dir`,

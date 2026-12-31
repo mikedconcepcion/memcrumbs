@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changelog | memcrumbs</title>
+<meta name="description" content="What changed for users in each version of memcrumbs, newest first.">
+<meta name="keywords" content="coding agent memory, project memory, Claude Code memory, CLAUDE.md, AGENTS.md, agent context, project wiki, architecture decision records, runbooks, incident reviews, stale documentation, token use, local-first, CuttleSearch">
+<meta name="author" content="mikedconcepcion">
+<link rel="canonical" href="https://mikedconcepcion.github.io/memcrumbs/docs/changelog/">
+<link rel="alternate" type="text/markdown" href="../../docs/changelog.md" title="This page in Markdown">
+<link rel="sitemap" type="application/xml" href="../../sitemap.xml">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../style.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="memcrumbs">
+<meta property="og:title" content="Changelog | memcrumbs">
+<meta property="og:description" content="What changed for users in each version of memcrumbs, newest first.">
+<meta property="og:url" content="https://mikedconcepcion.github.io/memcrumbs/docs/changelog/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Changelog | memcrumbs">
+<meta name="twitter:description" content="What changed for users in each version of memcrumbs, newest first.">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://mikedconcepcion.github.io/memcrumbs/#authors",
+   "name": "mikedconcepcion",
+   "url": "https://github.com/mikedconcepcion"
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "memcrumbs",
+     "item": "https://mikedconcepcion.github.io/memcrumbs/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Changelog",
+     "item": "https://mikedconcepcion.github.io/memcrumbs/docs/changelog/"
+    }
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "headline": "Changelog",
+   "description": "What changed for users in each version of memcrumbs, newest first.",
+   "url": "https://mikedconcepcion.github.io/memcrumbs/docs/changelog/",
+   "mainEntityOfPage": "https://mikedconcepcion.github.io/memcrumbs/docs/changelog/",
+   "dateModified": "2026-12-31",
+   "inLanguage": "en",
+   "author": {
+    "@id": "https://mikedconcepcion.github.io/memcrumbs/#authors"
+   },
+   "about": {
+    "@id": "https://mikedconcepcion.github.io/memcrumbs/#memcrumbs"
+   },
+   "license": "https://www.apache.org/licenses/LICENSE-2.0"
+  }
+ ]
+}
+</script>
+</head>
+<body class="doc">
+<a class="skip" href="#main">Skip to the text</a>
+<header class="top">
+<a class="brand" href="../.././"><img src="../../icon.svg" alt="" width="26" height="26">memcrumbs</a>
+<nav aria-label="Main">
+<a href="../../docs/setup/">Set up</a>
+<a href="../../docs/cli/">Commands</a>
+<a href="../../docs/measured/">Measured</a>
+<a href="https://github.com/mikedconcepcion/memcrumbs">GitHub</a>
+</nav>
+</header>
+
+<div class="frame">
+<nav class="side" aria-label="All pages"><h2>Use it</h2><ul><li><a href="../../docs/setup/">Setting up</a></li><li><a href="../../docs/writing/">Writing good crumbs</a></li><li><a href="../../docs/sharing/">Sharing a wiki</a></li></ul><h2>Look it up</h2><ul><li><a href="../../docs/cli/">Every command</a></li><li><a href="../../docs/config/">Settings</a></li><li><a href="../../docs/plugins/">Plugins</a></li></ul><h2>Decide</h2><ul><li><a href="../../docs/measured/">What we measured</a></li><li><a href="../../docs/security/">Security</a></li><li><a href="../../docs/changelog/" aria-current="page">Changelog</a></li></ul></nav>
+<main id="main">
+<p class="copy"><a href="../../docs/changelog.md">This page in Markdown</a></p>
+<details class="toc"><summary>On this page</summary><ul><li><a href="#060--2026-12-31">[0.6.0] — 2026-12-31</a></li><li><a href="#054--2026-10-15">[0.5.4] — 2026-10-15</a></li><li><a href="#053--2026-10-13">[0.5.3] — 2026-10-13</a></li><li><a href="#052--2026-10-13">[0.5.2] — 2026-10-13</a></li><li><a href="#051--2026-10-12">[0.5.1] — 2026-10-12</a></li><li><a href="#050--2026-10-12">[0.5.0] — 2026-10-12</a></li><li><a href="#042--2026-10-12">[0.4.2] — 2026-10-12</a></li><li><a href="#041--2026-10-11">[0.4.1] — 2026-10-11</a></li><li><a href="#040--2026-10-11">[0.4.0] — 2026-10-11</a></li><li><a href="#030--2026-10-11">[0.3.0] — 2026-10-11</a></li><li><a href="#020--2026-10-11-the-first-public-release">[0.2.0] — 2026-10-11, the first public release</a></li><li><a href="#010">[0.1.0]</a></li></ul></details>
+<h1 id="changelog">Changelog</h1>
+<p>What changed for users, newest first. Versions follow <a href="https://semver.org/">semver</a> from 1.0; before 1.0 the
+command line and config may still change, and every such change is listed here.</p>
+<h2 id="060--2026-12-31">[0.6.0] — 2026-12-31</h2>
+<h3 id="security">Security</h3>
+<ul>
+<li><strong>A plugin runs only after your yes on this computer.</strong> A project's folder can come from someone else, and its
+  <code>plugins/*.py</code> ran at the next session start. Now a plugin file, or a module that is not an installed package, waits:
+  <code>memcrumbs plugins</code> lists the files, and <code>memcrumbs plugins --allow NAME</code> lets it run until its code changes. <strong>After
+  this update your own plugins wait once.</strong> Packs that ship with memcrumbs and installed packages run as before.</li>
+<li><strong>A deleted record of approvals approves nothing.</strong> Without <code>wiki/.review.json</code>, every rule and gotcha counted as
+  approved, new ones included. Now none does, and <code>check</code> and <code>review</code> say that the file is missing.</li>
+</ul>
+<h3 id="fixed">Fixed</h3>
+<ul>
+<li><strong>A page no longer goes missing because it was closed for a moment.</strong> When a file could not be opened just then (another
+  program was saving or scanning it, which happens on Windows), it left the index and stayed out until its next edit.
+  Now memcrumbs asks again, keeps the text it had, says so, and reads the page at the next lookup.</li>
+</ul>
+<h3 id="changed">Changed</h3>
+<ul>
+<li>
+<p><strong><code>init</code> offers a default way of working.</strong> Its last question used to be a list of method names where Enter meant
+  "skip", so a person with no system of their own ended with none. Now Enter gives your agent a one-page default in plain
+  words: small steps, checked before "done", ask before anything that is hard to undo. The page is yours to edit. Your own
+  notes, an agile or a lean page, or none are still there to choose. If you skipped it before: <code>memcrumbs reference set
+  default</code>.</p>
+</li>
+<li>
+<p><strong>The skill is half as long.</strong> Claude Code puts the text of a used skill back into the session after every summary, so
+  its length is paid again and again. It went from about 1,800 tokens to 800; the rest is printed by the new <code>memcrumbs
+  guide wiki|start|labels|more</code> when it is needed. <code>init</code> or <code>wire --apply</code> updates it.</p>
+</li>
+<li><strong>The index is kept by CuttleSearch with CuttleDB</strong> where memcrumbs comes with their program (Windows and Linux, x64),
+  and by SQLite everywhere else. Answers are the same on both. To stay with SQLite, put <code>engine = "sqlite"</code> under <code>[index]</code>
+  in <code>memcrumbs.toml</code> or in <code>~/.memcrumbs/config.toml</code>. If your computer does not let the program run, memcrumbs uses
+  SQLite by itself and <code>memcrumbs doctor</code> says why (<a href="../../docs/config/#the-index-engine">The index engine</a>). In a project of
+  more than about 5,000 files SQLite is the quicker one, and <code>doctor</code> tells you.</li>
+<li><strong><code>find</code> answers in one step.</strong> When the first hit is clearly the answer, its whole section is printed, or its whole
+  page when that is short, so an incident comes with its cause and fix. It used to take a second command, and every
+  command sends the agent's conversation again. The other hits take one line each, so a lookup prints no more than before.
+  Sections over 400 tokens show their size.</li>
+<li><strong>Lookups no longer wait for git's whole history.</strong> Whether a page's sources changed was asked over the full history
+  once a minute, which took seconds in a repository with many commits. Now only the commits since the last look are read.</li>
+</ul>
+<h3 id="added">Added</h3>
+<ul>
+<li><strong>Several people, one wiki.</strong> <code>memcrumbs share --to FOLDER</code> moves a wiki into a Git repository you name, and the others
+  run <code>memcrumbs join FOLDER</code> in their clone. What is one computer's own stays out of it: where the code is, the index,
+  transcripts, <code>secrets.deny</code>. When two people add to one page, both lines stay; when both reword one line, Git stops and
+  you choose. Each journal line says who wrote it. Both commands ask first and have an <code>--undo</code>. No server, no account:
+  <a href="../../docs/sharing/">sharing a wiki</a>.</li>
+<li><strong><a href="../../docs/measured/">What we measured</a></strong> has every figure on memcrumbs' pages, how to run it again, and the results that
+  are not good. The <a href="../../docs/cli/">command reference</a> now names every option, and a test compares the two.</li>
+<li><strong><code>skills</code> shows what a skill's text costs:</strong> its size and, with transcripts on, how often it was put back after a
+  summary.</li>
+<li><strong><code>check</code> reports unfinished merges:</strong> conflict marks in a page, the settings or the record of approvals are errors,
+  and the session header names the file.</li>
+<li><strong>Records say who.</strong> <code>decision</code> and <code>incident</code> write <code>person:</code>, <code>verify</code> writes <code>verified_by:</code>, an approval writes
+  <code>reviewed_by:</code>, and <code>.review.json</code> keeps who approved each line and when. The name is <code>name</code> in
+  <code>~/.memcrumbs/config.toml</code>, else Git's <code>user.name</code>; never an email address.</li>
+<li>Two people's approvals merge: Git's union merge of <code>.review.json</code> stays valid and holds both.</li>
+</ul>
+<h2 id="054--2026-10-15">[0.5.4] — 2026-10-15</h2>
+<h3 id="added-1">Added</h3>
+<ul>
+<li><strong>Paste error text into <code>find</code> as it is.</strong></li>
+<li>It tries the exact text first, and the message after an exception's name, so a recorded incident leads.</li>
+<li>When the text is not recorded, it says so: "exact text not recorded; the hits below only share words", or no
+    hits. Either way, the failure is new.</li>
+<li>The wired instructions now send error text to <code>find</code> first, then to Grep for where it is raised.</li>
+<li><strong><code>memcrumbs check</code> runs your bench</strong> (<code>wiki/bench.toml</code>) and explains each question it answered last time but
+  misses now. It shows the expected page's rank, the page now first, and the fix for each cause: sharpen or
+  supersede the old page, or <code>memcrumbs bench --expect-add ID PAGE</code>. It adds about a second for 60 questions.</li>
+<li><strong>Repeated traps are counted.</strong></li>
+<li><code>memcrumbs gotcha --add "&lt;line&gt;"</code> records a first bite under <code>## More</code>.</li>
+<li><code>memcrumbs gotcha --hit "&lt;words&gt;"</code> counts the next one.</li>
+<li>At two bites, the line is offered for <code>## Top</code>, along with the Top line to merge or demote.</li>
+<li><code>check</code> notes a Top line that has not bitten in 90 days.</li>
+<li><strong>Skills leave a short note each time they are used.</strong></li>
+<li><code>memcrumbs log "&lt;outcome&gt;" --skill NAME</code> writes a dated journal line and prints <code>skill NAME used: …</code>. Skills
+    that memcrumbs scaffolds end with that step.</li>
+<li><code>memcrumbs skills</code> lists each skill's uses in the last 30 days, its last use and its last note.</li>
+<li><code>--page</code> keeps that list in <code>wiki/skills.md</code>.</li>
+<li><strong>Routine skills can be scheduled, if you want.</strong></li>
+<li>A skill used at a steady pace is offered for scheduling.</li>
+<li><code>memcrumbs schedule add NAME</code> adds it to Task Scheduler or cron, and Claude Code asks you first. <code>--print</code>
+    only shows the command.</li>
+<li>A skill with its own <code>run</code> script spends no tokens. Otherwise each run is a Claude Code session, which you
+    accept with <code>--agent</code>.</li>
+<li>Skills that push, publish or deploy are never scheduled.</li>
+<li>A failed run shows in the session header until you look.</li>
+<li><strong>An optional development reference.</strong></li>
+<li>After <code>memcrumbs init</code>, once per machine, you can point to a folder with your principles, pick a short starter
+    (software development, agile or lean), or skip.</li>
+<li>A personal Claude Code skill (<code>dev-reference</code>) points the agent at it.</li>
+<li>About once a week, the header shows one line from it.</li>
+<li>If you also turn on the reflection, <code>memcrumbs reflect</code> counts how the work goes across your projects: commits,
+    open decisions and tokens, counts only. A project opts out with <code>[reference] reflect = false</code>.</li>
+</ul>
+<h3 id="changed-1">Changed</h3>
+<ul>
+<li><strong>Offered skills have readable names</strong>, such as <code>test-scan-and-push</code> or <code>push-and-watch-ci</code>, instead of a hash.</li>
+<li><strong>A memory pointer offer</strong> no longer lists lines the page already holds in other words as "not in the wiki yet".</li>
+<li><strong>Claude Code now asks you before</strong> <code>schedule add</code>, <code>schedule remove</code>, <code>reference set</code> and <code>reference reflect</code>.
+  <code>memcrumbs update</code> or <code>init</code> brings existing wiring up to date.</li>
+<li><strong>When you have turned on transcript reading</strong>, it also keeps the names of the skills and slash commands you used,
+  and each reply's token counts. The cache is rebuilt once.</li>
+</ul>
+<h2 id="053--2026-10-13">[0.5.3] — 2026-10-13</h2>
+<h3 id="changed-2">Changed</h3>
+<ul>
+<li><strong><code>memcrumbs init</code> works in a folder that is not a git repository.</strong> It sets up the folder you are in, and says
+  so. It still refuses a drive root, your home folder, the folder that holds your memcrumbs projects, or a folder
+  with more than 20,000 files: run it in the project folder, or pass <code>--repo PATH</code>.</li>
+</ul>
+<h2 id="052--2026-10-13">[0.5.2] — 2026-10-13</h2>
+<h3 id="changed-3">Changed</h3>
+<ul>
+<li><strong>Agents grep for exact names and use <code>find</code> for project knowledge.</strong> The skill, the CLAUDE.md block and the
+  session header now say so. Before, they said to look everything up first, so an agent that already knew a
+  function's or setting's name ran a lookup and then grepped anyway: one extra step per question.</li>
+</ul>
+<h3 id="fixed-1">Fixed</h3>
+<ul>
+<li><strong>The README no longer compares an answer's tokens with reading a whole file.</strong> Agents rarely read whole files,
+  so that comparison promised a saving they do not see.</li>
+<li><strong><code>memcrumbs update</code> right after a release:</strong> PyPI can announce a new version a few minutes before pip can
+  download it. <code>update</code> then installed nothing newer and still said "installed". It now says that pip found nothing
+  newer yet, changes nothing, and asks you to run it again shortly.</li>
+</ul>
+<h2 id="051--2026-10-12">[0.5.1] — 2026-10-12</h2>
+<h3 id="added-2">Added</h3>
+<ul>
+<li><strong><code>scripts/day0.py</code>:</strong> measures what <code>init</code> alone gives on any repository, with your questions: recall and tokens
+  per answer, against reading each answering file whole. The httpx questions and results are in <code>bench/httpx</code>.</li>
+</ul>
+<h3 id="changed-4">Changed</h3>
+<ul>
+<li><strong>Better answers on a repo with no wiki written yet.</strong> On a public repo (httpx) with 32 questions written
+  blind, the answer was in the top 3 for 75% of them, up from 62%, and for 90% of the code questions, up from
+  60%. Answers use about a third fewer tokens.</li>
+<li>A test file ranks below the code it tests, unless you ask for tests.</li>
+<li><code>find</code> shows paths relative to the folder you work in.</li>
+<li>"Where is … done?" questions look in the code first.</li>
+<li>Code names match their words (<code>GZipDecoder</code> matches "gzip").</li>
+<li>The empty starter pages no longer answer questions.</li>
+<li>The index is rebuilt once, a few seconds, on the first command after the upgrade.</li>
+</ul>
+<h2 id="050--2026-10-12">[0.5.0] — 2026-10-12</h2>
+<h3 id="added-3">Added</h3>
+<ul>
+<li><strong>Approve in the Claude Code session: <code>/memcrumbs-review</code>.</strong> You no longer open a second terminal to approve the
+  rules and gotchas the agent drafted.</li>
+<li>The new memcrumbs-review skill shows you each item in full, asks, then runs the approval.</li>
+<li>Claude Code asks you before the approval runs, in every permission mode, and that answer is the approval.</li>
+<li>It also takes you through suggestions, quarantined pages and the refresh budget.</li>
+<li><strong><code>wire</code> and <code>init</code> add ask rules for your decisions:</strong> <code>review --approve</code>, <code>quarantine --lift</code>, <code>suggest apply</code>
+  and <code>undo</code>, <code>plan --approve</code>, <code>init --remove</code>.</li>
+<li>Inside Claude Code, memcrumbs runs these only in the form the rules name (<code>memcrumbs review --approve …</code>), so
+    the prompt cannot be skipped by writing them another way.</li>
+<li>Other agent shells are still refused, and at a terminal you still type the code.</li>
+<li><strong>The secret check runs by itself.</strong> <code>check</code> runs once a day after a slow command, and the session header names
+  any page that holds secret-like text (never the text).</li>
+<li><strong>Skill offers from the work you repeat.</strong> memcrumbs finds task flows and pipelines in Claude Code's
+  transcripts: the same steps in the same order in 3 tasks on 2 days, or in 6 tasks.</li>
+<li>Steps are named by what they run (<code>build.py</code>, <code>unittest discover</code>, <code>git tag</code>, <code>npm run build</code>).</li>
+<li>A pipeline (no edits between its steps) could be a script; a task flow becomes a skill's checklist.</li>
+<li>The check runs once a day by itself. The header pings with a count, and the agent lists the offers only when
+    you say so, since listing costs tokens.</li>
+<li><code>init</code>'s wiring question now also asks to turn this on: the transcripts are read locally, and
+    <code>init --remove</code> turns it off again.</li>
+</ul>
+<h3 id="changed-5">Changed</h3>
+<ul>
+<li><code>quarantine --lift</code> is written <code>memcrumbs quarantine --lift &lt;page&gt;</code>. <code>memcrumbs review</code> also lists quarantined
+  pages.</li>
+</ul>
+<h3 id="fixed-2">Fixed</h3>
+<ul>
+<li>The map that <code>init</code> drafts no longer lists pip's <code>*.egg-info</code> folders, and they are left out of the index like a
+  virtual environment.</li>
+</ul>
+<h2 id="042--2026-10-12">[0.4.2] — 2026-10-12</h2>
+<h3 id="fixed-3">Fixed</h3>
+<ul>
+<li><strong>On Windows, <code>memcrumbs update</code> works through the <code>memcrumbs</code> command when Python's Scripts folder and %TEMP%
+  are on different drives</strong>, for example a Python folder that is a junction to another drive. pip could not move
+  the running launcher across drives, so every upgrade failed there.</li>
+<li><code>update</code> now renames its launchers within their folder before pip runs, so pip has nothing to move.</li>
+<li>The launcher that is still running stays as <code>memcrumbs.exe.old-…</code> until the next <code>update</code> deletes it.</li>
+<li><strong>Upgrading from 0.4.1 or older on Windows:</strong> run <code>python -m memcrumbs update</code> once.</li>
+<li><strong><code>doctor</code> names the <code>~emcrumbs</code> folders a failed upgrade left in site-packages.</strong> pip warns "Ignoring invalid
+  distribution" until they are deleted.</li>
+<li><strong>Loading a pack by entry point no longer holds the <code>memcrumbs</code> launcher open.</strong></li>
+</ul>
+<h2 id="041--2026-10-11">[0.4.1] — 2026-10-11</h2>
+<h3 id="fixed-4">Fixed</h3>
+<ul>
+<li><strong><code>memcrumbs update</code> never leaves memcrumbs uninstalled without saying so.</strong> pip can fail halfway, for example
+  when another process holds a file open, and fail to put the old version back. After any pip run, <code>update</code> now
+  checks in a new process that memcrumbs starts:</li>
+<li>if pip left it uninstalled, <code>update</code> reinstalls the version you had and checks again;</li>
+<li>if that fails too, it says plainly that memcrumbs is not installed and prints the one command that fixes it;</li>
+<li>it no longer says "Nothing else was changed" without checking.</li>
+<li><strong>pip's own error is shown</strong> (the file it could not replace), not its closing hint. pip's full output is kept in
+  the project's <code>.memcrumbs/update.log</code>, redacted.</li>
+<li><strong>On Windows, a permission failure is retried once</strong> after 5 seconds: antivirus and indexers hold new files
+  briefly.</li>
+</ul>
+<h2 id="040--2026-10-11">[0.4.0] — 2026-10-11</h2>
+<h3 id="added-4">Added</h3>
+<ul>
+<li><strong>One-command setup:</strong> <code>cd your-repo &amp;&amp; memcrumbs init</code>. It names the project after the repo and writes a starter
+  wiki whose map is drafted from the repo (its README, languages, folders, test command and CI). It indexes the
+  code and the repo's own markdown, skipping generated folders such as a virtual environment. It asks once before
+  wiring Claude Code (<code>--yes</code> answers ahead), then runs <code>doctor</code>, all in at most 8 lines. Running it again
+  repairs and upgrades, and says when nothing changed. <code>memcrumbs init --remove</code> takes the wiring out byte for
+  byte and keeps the wiki (<code>--delete-wiki</code> deletes it too). <code>memcrumbs init NAME</code> outside a repo still makes a wiki
+  on its own.</li>
+<li><strong>A first-run step:</strong> a new wiki's header says rules and gotchas are empty, and the skill tells the agent to
+  draft them from CLAUDE.md, the README and the code. The drafts wait for your <code>memcrumbs review</code>.</li>
+</ul>
+<h3 id="changed-6">Changed</h3>
+<ul>
+<li><strong><code>memcrumbs update</code> finishes an upgrade made by hand</strong> (<code>pip install --upgrade</code>, <code>git pull</code>): it re-indexes and
+  refreshes the wiring once, and a second run changes nothing. The header and <code>doctor</code> say when an upgrade is not
+  finished.</li>
+<li><strong>A new wiki starts clean:</strong> <code>rules.md</code> and <code>gotchas.md</code> start empty (no placeholder lines), and the header
+  skips a section with nothing in it.</li>
+<li><strong>A plugin that does not load:</strong></li>
+<li><code>doctor</code> says how to keep it (copy it into the project's <code>plugins/</code> folder) or take it out;</li>
+<li>its documents stay in the index, no longer refreshed, and <code>index</code> says how many;</li>
+<li>once it is out of <code>plugins</code>, they leave the index.</li>
+<li><strong>Runbook skill offers are owner-only in more cases:</strong> also when the runbook's summary, tags or aliases say live
+  or production, or a step in its code runs on a remote host or deploys.</li>
+<li><strong><code>suggest</code>:</strong> <code>split</code> is offered only for a page with sections to split; a long table is already returned row by
+  row.</li>
+</ul>
+<h3 id="fixed-5">Fixed</h3>
+<ul>
+<li><code>wire</code> no longer calls its own skill "different from this version" when only the line endings differ, as on
+  every Windows checkout with git's <code>autocrlf</code>. Such a skill is now refreshed and removed like any other.</li>
+</ul>
+<h3 id="upgrading-from-020">Upgrading from 0.2.0</h3>
+<p>0.2.0 has no <code>update</code> command: run <code>pip install --upgrade memcrumbs</code>, then <code>memcrumbs update</code> once to finish.</p>
+<h2 id="030--2026-10-11">[0.3.0] — 2026-10-11</h2>
+<h3 id="added-5">Added</h3>
+<ul>
+<li><strong><code>memcrumbs update</code></strong> upgrades to the newest release in one step. It uses the tool that installed memcrumbs
+  (pip, pipx or uv), then re-indexes your projects and refreshes the block, skill and allow rules <code>wire</code> put in your
+  repos. <code>update --check</code> only says whether a newer release exists.</li>
+<li><strong>An opt-in update notice:</strong> with <code>[update] notify = true</code>, memcrumbs checks PyPI at most once a day, after slow
+  commands such as <code>check</code> or <code>index</code>, and the session header says when a newer release is out.</li>
+</ul>
+<h3 id="changed-7">Changed</h3>
+<ul>
+<li>Install from PyPI: <code>pip install memcrumbs</code>.</li>
+<li>The PyPI page links to the website, the source, the issues and this changelog, and its links work.</li>
+<li>The only network use is updating: <code>memcrumbs update</code> when you run it, and the daily check if you turn it on.</li>
+</ul>
+<h2 id="020--2026-10-11-the-first-public-release">[0.2.0] — 2026-10-11, the first public release</h2>
+<h3 id="find-and-trust-what-the-wiki-knows">Find and trust what the wiki knows</h3>
+<ul>
+<li><strong><code>find</code></strong> returns a few ranked hits with <code>path:line</code>, the age of each (<code>v12d</code>) and its status (<code>STALE</code>,
+  <code>SUPERSEDED→page</code>, <code>REJECTED</code>, <code>SRC-CHANGED 3d</code> when the code a page cites changed after it was checked).
+  Questions in plain words work: question words are dropped, a small thesaurus and your own synonyms bridge
+  vocabulary, and identifiers match by their parts. Inline filters: <code>kind:decision status:rejected path:booking</code>.</li>
+<li><strong><code>about &lt;file&gt;</code></strong> lists what the wiki says about a file before an agent edits it: decisions and their
+  verdicts, incidents, gotchas, runbooks. Code hits carry the same line.</li>
+<li><strong><code>fact &lt;key&gt;</code></strong> answers current values (versions, ports, hosts) from one table, optionally read from the
+  source file every time; <code>{{fact:key}}</code> in a page prints today's value, and <code>check</code> flags pages that state an
+  old one.</li>
+<li><strong><code>outline</code> and <code>sym --body</code></strong> show functions and classes with line ranges, so an agent reads 40 lines, not the
+  whole file. Python, PowerShell, MQL and Markdown are built in.</li>
+</ul>
+<h3 id="record-what-happened">Record what happened</h3>
+<ul>
+<li><strong><code>decision</code></strong> (with the options considered, the evidence and when to revisit), <strong><code>incident</code></strong> (keyed on the
+  symptom someone will see next time), <strong><code>log</code></strong> for the journal, <strong><code>rule</code></strong> for a standing rule.</li>
+<li><strong><code>verify</code></strong> and <strong><code>supersede</code></strong> keep pages current; superseded pages rank below current ones.</li>
+<li><strong><code>check</code></strong> lints the wiki: secrets, broken links, stale pages, conflicting facts, runbooks without
+  preconditions, verify and rollback steps, and instruction-like text. <code>--baseline</code> lets an old wiki start
+  clean.</li>
+</ul>
+<h3 id="let-memcrumbs-notice-things-and-decide-yourself">Let memcrumbs notice things, and decide yourself</h3>
+<ul>
+<li><strong><code>suggest</code></strong> offers, with evidence: near-duplicate pages, pages to split or link, questions the wiki could not
+  answer (opt-in local log), gotchas that can become permission prompts, repeated command sequences that could
+  become a skill (opt-in reading of local session transcripts), and auto-memory notes the wiki already holds.
+  <code>suggest apply ID</code> writes one after your yes; <code>suggest undo ID</code> restores every byte.</li>
+<li><strong>Review of agent-written knowledge:</strong> pages an agent wrote say <code>UNREVIEWED</code> until a human checks them, and
+  new rules and gotchas reach the session header after <code>memcrumbs review</code>.</li>
+</ul>
+<h3 id="stay-in-control">Stay in control</h3>
+<ul>
+<li><strong>A session header</strong> under a hard token cap (default 1,000): rules first, then the map, top gotchas and recent
+  journal lines.</li>
+<li><strong><code>plan</code> and <code>dashboard</code></strong>: see which pages need a refresh and what it would cost in tokens, approve pages and a
+  budget, and the agent works through exactly that.</li>
+<li><strong><code>doctor</code></strong> checks the install, config, index and the wired hook; <code>doctor --share</code> gives a summary you can
+  paste into a bug report safely.</li>
+<li><strong><code>wire</code></strong> connects a repo to Claude Code (a CLAUDE.md block, a session hook, a skill, optional allow rules for
+  read-only lookups) or other agents (<code>--target agents</code>), and <code>wire --remove</code> undoes it byte for byte.</li>
+</ul>
+<h3 id="safe-by-default">Safe by default</h3>
+<ul>
+<li>Secrets are redacted from everything indexed, printed or written, and redaction fails closed. <code>secret-add</code>
+  stores only a hash of a value you want blocked. <code>.env</code> files, keys and credential files are never indexed.</li>
+<li>memcrumbs writes only inside the project's wiki, its index folder and the files <code>wire</code> names.</li>
+<li><code>scan</code> checks a folder, an sdist or a wheel for secret-like values before you publish.</li>
+<li>Standard library only: no model calls, no network, no background service, no per-tool-call hooks.</li>
+</ul>
+<h3 id="speed-generated-10k-file-repo">Speed (generated 10k-file repo)</h3>
+<p>Full index in about 10 s on a desktop (5 s on Linux CI), incremental refresh 0.1 s, and <code>find</code> in about
+25–100 ms depending on the machine.</p>
+<h2 id="010">[0.1.0]</h2>
+<p>First version: wiki and SQLite FTS5 index, outliners (Python, PowerShell, MQL, Markdown), <code>find</code>, <code>page</code>,
+<code>outline</code>, <code>sym</code>, <code>log</code>, <code>check</code>, <code>scan</code>, <code>status</code> and <code>wire</code>.</p>
+
+</main>
+</div>
+<footer>
+<p>memcrumbs 0.6.0, open source under Apache-2.0. Page of 2026-12-31.</p>
+<p><a href="../../llms.txt">llms.txt</a> <a href="../../llms-full.txt">llms-full.txt</a>
+<a href="../../sitemap.xml">sitemap.xml</a> <a href="https://github.com/mikedconcepcion/memcrumbs">Source</a>
+<a href="https://pypi.org/project/memcrumbs/">PyPI</a></p>
+</footer>
+</body>
+</html>

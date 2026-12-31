@@ -4,7 +4,8 @@ import datetime as dt
 import json
 from unittest import mock
 
-from memcrumbs import gotcha_hits, project as proj, review
+from memcrumbs import project as proj, review
+from memcrumbs.extras import gotcha_hits
 from memcrumbs.output import Out
 from test_cli import ProjectCase, run
 
@@ -17,7 +18,7 @@ class GotchaHits(ProjectCase):
     def setUp(self):
         super().setUp()
         (self.wiki / "gotchas.md").write_text(GOTCHAS, encoding="utf-8")
-        run(["-p", "t", "status"])                                  # first adoption: today's lines are reviewed
+        self.approve_lines()
 
     def text(self):
         return (self.wiki / "gotchas.md").read_text(encoding="utf-8")

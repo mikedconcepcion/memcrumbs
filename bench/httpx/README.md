@@ -9,15 +9,19 @@ code symbols, searched with questions written blind.
   (and sometimes the section) that answers it.
   - `questions-r1.toml`: the first look. Its misses were read, so it is indicative only.
   - `questions-dev.toml`: the set the search was tuned on.
-  - `questions-holdout.toml`: not opened until the final run, and run once. This is the number to quote.
-- **Results:** `*.json`, before (0.5.0) and after (0.5.1) each change.
+  - `questions-holdout.toml`: never used to tune the search. This is the number to quote. Its misses have been read by now,
+    so a change of the search needs a new set.
+- **Results:** `*.json`, one for each set and version. `-cuttle` and `-sqlite` are the two engines that can keep the index.
 
-| Holdout, 32 questions | 0.5.0 | 0.5.1 |
-|---|---|---|
-| answer in the top 3 (recall@3) | 0.625 | 0.750 |
-| answer first (recall@1) | 0.312 | 0.438 |
-| code questions, recall@3 | 0.60 | 0.90 |
-| tokens per `find` answer (characters ÷ 4) | 586 | 377 |
+| Holdout, 32 questions | 0.5.0 | 0.5.1 | now, with either engine |
+|---|---|---|---|
+| answer in the top 3 (recall@3) | 0.625 | 0.750 | 0.750 |
+| answer first (recall@1) | 0.312 | 0.438 | 0.438 |
+| code questions, recall@3 | 0.60 | 0.90 | 0.90 |
+| tokens per `find` answer (characters ÷ 4) | 586 | 377 | 396 |
+
+The answers grew by 19 tokens because a clear first hit is now printed whole. Before, an agent opened
+the page itself after three lookups in ten.
 
 ## Run it yourself
 

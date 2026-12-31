@@ -24,7 +24,7 @@ def check(project, path, extra=()):
     roots = [project.wiki.resolve(), project.data.resolve()]
     if any(_inside(p, r) for r in roots):
         return p
-    files = [(project.dir / "secrets.deny").resolve()] + [Path(f).resolve() for f in extra]
+    files = [(project.home / "secrets.deny").resolve()] + [Path(f).resolve() for f in extra]
     if p in files:
         if Path(path).is_symlink() or any(Path(f).is_symlink() for f in extra if Path(f).resolve() == p):
             raise WriteSetError("memcrumbs: refusing to write through a symlink: %s" % path)

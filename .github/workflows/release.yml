@@ -1,8 +1,8 @@
 name: release
 
 # Runs when the owner pushes a version tag (v0.2.0 …), or by hand for an existing tag: tests, scans and builds the
-# package, then creates the GitHub Release with the wheel, the sdist and the CHANGELOG entry (skipped if it already
-# exists). Publishing to PyPI is opt-in: set the repository variable PYPI_PUBLISH to "true" once the PyPI trusted
+# packages, tries each on its system, then creates the GitHub Release with them and the CHANGELOG entry (skipped if it
+# already exists). The program inside two of the packages is CuttleSearch's published one (scripts/programs.py). Publishing to PyPI is opt-in: set the repository variable PYPI_PUBLISH to "true" once the PyPI trusted
 # publisher is configured (owner mikedconcepcion, repository memcrumbs, workflow release.yml, environment pypi).
 # No token is stored anywhere.
 on:
@@ -37,6 +37,12 @@ jobs:
       - run: python -m pip install -e . && python -m unittest discover -s tests
       - run: memcrumbs scan .
       - run: python -m pip install build twine && python -m build
+      - name: the packages that carry the index's program
+        run: |
+          python scripts/programs.py "$RUNNER_TEMP/programs"
+          python scripts/wheels.py dist/*-none-any.whl --out dist \
+            windows-x64="$RUNNER_TEMP/programs/windows-x64/cuttlesearch-host.exe" \
+            linux-x64="$RUNNER_TEMP/programs/linux-x64/cuttlesearch-host"
       - run: python -m twine check dist/*
       - run: for f in dist/*; do memcrumbs scan "$f"; done
       - uses: actions/upload-artifact@v7
@@ -44,8 +50,35 @@ jobs:
           name: dist
           path: dist/
 
-  github-release:
+  try:
+    name: install and use (${{ matrix.os }})
     needs: build
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - {os: ubuntu-latest, wheel: "*manylinux*"}
+          - {os: windows-latest, wheel: "*win_amd64"}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - run: python -m pip download --no-deps memcrumbs==0.5.4 -d older
+      - run: python scripts/wheel_check.py dist/${{ matrix.wheel }}.whl --from older/*.whl
+      - run: python scripts/wheel_check.py dist/*-none-any.whl --engine sqlite
+
+  github-release:
+    needs: [build, try]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -74,7 +107,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
   publish:
-    needs: build
+    needs: [build, try]
     if: vars.PYPI_PUBLISH == 'true'
     runs-on: ubuntu-latest
     environment: pypi

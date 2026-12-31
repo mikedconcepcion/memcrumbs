@@ -1,146 +1,119 @@
-# Setting up memcrumbs in a project
+# Setting up a project
 
-Written so that you, or your coding agent, can follow it step by step. Steps marked **(ask the owner)** change
-the machine or the project's agent setup: an agent should get explicit approval first.
+Two commands set up a repository, and the rest of this page is for the week after. You can follow it yourself or give it to
+your coding agent. Steps marked **(ask the owner)** change the computer or how the agent works, so an agent should have your
+yes before it takes them.
 
-Your wiki, config, plugins and question set are yours. They live in your projects folder
-(`~/.memcrumbs/projects` by default), never in the memcrumbs package.
+## In two commands (ask the owner)
 
-## The short way (ask the owner)
-
-```
-pip install memcrumbs
-cd <your repo> && memcrumbs init
+```bash
+pip install memcrumbs                 # Python 3.11 or newer
+cd /code/myapp && memcrumbs init
 ```
 
-`init` does steps 2 to 5 below in one run. It names the project after the repo, writes the starter wiki with a map
-drafted from the repo, configures what to index (the code, the repo's own markdown, minus generated folders such
-as a virtual environment), indexes, wires Claude Code after one yes, and runs `doctor`. Under an agent there is
-no terminal to answer, so `init` stops before wiring and lists what it would change; after the owner's yes, run
-`memcrumbs init --yes`. Running `init` again repairs and upgrades. `memcrumbs init --remove` takes the wiring out
-byte for byte and keeps the wiki (`--delete-wiki` deletes it too).
+`init` names the project after the repository, writes a starter wiki with a map drafted from your README and folders, and
+indexes your code and documents. It then lists what it would add to Claude Code's setup and does that after one yes. At the
+end it checks the whole of it with `memcrumbs doctor`.
 
-The steps below do the same by hand, for when you want each one in your hands.
+An agent has no terminal to answer in, so there `init` stops before the wiring and shows the list. After your yes it runs
+`memcrumbs init --yes`.
 
-## 1. Install (ask the owner)
+You can take it back. `memcrumbs init --remove` returns every file it changed in your repository to what it was, byte for
+byte, and keeps the wiki. Running `init` again repairs and upgrades.
 
-```
-pip install memcrumbs
-memcrumbs --version
-```
+The wiki and its settings are yours and never lie in the memcrumbs package. They are in `~/.memcrumbs/projects/<name>/`, or
+where [you say](config.md#where-projects-live).
 
-Python 3.11 or newer, nothing else. To keep wikis in a private git repo, point `projects_dir` at it in
-`~/.memcrumbs/config.toml` (or set `MEMCRUMBS_PROJECTS`).
+## The first pages
 
-## 2. Create the project
+Three short pages do most of the work, because every session starts with their top part. If you have ten minutes, spend them
+here.
 
-```
-memcrumbs init <project> --repo <path to the code> --title "<Readable name>"
-memcrumbs -p <project> doctor
-```
+- **`rules.md`, under `## Top`:** what needs your approval and what is never done, a line each. "Ask the owner before
+  deploying to production."
+- **`gotchas.md`, under `## Top`:** the traps that have already cost you a day, worst first.
+- **`index.md`, under `## Map`:** where things are, a line for each area, with links like `[[payments]]`.
 
-`init` writes `memcrumbs.toml`, an empty `secrets.deny` and a starter wiki: `rules.md`, `index.md` (the map) and
-`gotchas.md`. The journal starts with your first `memcrumbs log`.
-`doctor` checks the install, the config, the index and, later, the session hook. Fix every `FAIL`, read every
-`WARN`, and run it again after each step below.
+Your agent can draft them from what the repository already says. Ask it to, and it brings you each line before any of them
+counts. [Writing good crumbs](writing-crumbs.md) shows how to write pages that are found and stay true.
 
-## 3. Write the first pages
+## From day to day
 
-- **`wiki/rules.md`, section `## Top`:** the standing rules and approval gates, one line each ("Ask the owner
-  before deploying to production"). The session header shows them first, every time.
-- **`wiki/index.md`, section `## Map`:** where things are, one line per area, linking pages with `[[name]]`.
-- **`wiki/gotchas.md`, section `## Top`:** the traps that already bit you, worst first.
+Write things down as they happen, one line at a time, or let the agent do it.
 
-How to write pages that are found and stay true: [writing-crumbs.md](writing-crumbs.md).
-
-## 4. Configure what to index
-
-In `memcrumbs.toml` ([reference](config.md)):
-
-- `repos` and `[code]`: the code to outline (Python, PowerShell, MQL and Markdown are built in; plugins add more).
-- `[[docs]]`: other markdown trees, such as research notes or an old notes folder (`kind = "legacy"` ranks lowest).
-- `[security] secret_keys`: key-name patterns your configs use for credentials (for example `["cfg*key"]`).
-  Any key ending in password, secret, token or apikey is already covered.
-- `[security] never_index`: files that hold credentials, added to the built-in list (`.env*`, keys, …).
-- `[search] synonyms`: the words your team uses for the same thing (`[["kiln", "furnace"]]`).
-
-```
-memcrumbs -p <project> index
-memcrumbs -p <project> check        # fix every E (a secret) first
+```bash
+memcrumbs log "deployed api 2.4 to staging" --tag deploy
+memcrumbs decision "Move bookings to Postgres" --status rejected --why "too much to run for our size"
+memcrumbs incident "Nightly task died" --symptom "no reports since Tuesday" --cause "task time limit"
 ```
 
-## 5. Connect it to the agent (ask the owner)
+A rule or a trap that the agent wrote waits until you have seen it. Type `/memcrumbs-review` in Claude Code and it shows you
+each one. Claude Code then asks you before the approval runs.
 
-```
-memcrumbs -p <project> wire --repo <repo> --allow           # dry run: shows what it would change
-memcrumbs -p <project> wire --repo <repo> --apply --allow
-memcrumbs -p <project> doctor                               # the hook runs: exit 0, time, size
-```
+Old pages are marked and stay where they are. To bring them up to date costs your agent's tokens, so you choose the pages
+and the budget with `memcrumbs plan`, or in the page that `memcrumbs dashboard --open` makes, and the agent stops when the
+budget is used.
 
-`wire` adds a block to the repo's `CLAUDE.md`, a SessionStart hook that prints the header, the memcrumbs and
-memcrumbs-review skills, and ask rules: Claude Code asks the owner before each of the owner's decisions
-(`review --approve`, `quarantine --lift`, `suggest apply` and `undo`, `plan --approve`, `init --remove`), in every
-permission mode. Inside Claude Code memcrumbs runs those only in the form the rules name, so the owner's answer to
-that prompt is the approval. `--allow` lets the read-only lookups (`find`, `page`, `outline`, `sym`, `status`, `about`, `fact`) run
-without a permission prompt; without it every lookup asks. `--target agents` writes an `AGENTS.md` block for
-other agents. `wire --remove --apply` takes it all out again, byte for byte.
+From time to time `memcrumbs suggest` has offers: two pages that say the same, a question the wiki keeps failing to answer,
+work you repeat that could be a skill. Each shows its evidence, waits for your yes and can be undone.
 
-## 6. Check that lookups work
+## See whether lookups find the right page
 
-Write down 20–40 questions from real recent work, each with the page or file that answers it:
+Write down twenty questions from real work, each with the page that answers it.
 
-```
-memcrumbs -p <project> bench --add "why did the nightly task stop after three days?" --expect task-time-limit
-memcrumbs -p <project> bench          # recall@1/@3, tokens per answer, and the misses
+```bash
+memcrumbs bench --add "why did the nightly task stop after three days?" --expect task-time-limit
+memcrumbs bench
 ```
 
-Aim for recall@3 of 0.85 or more. A miss usually means a page needs a better `summary`, headings or
-`aliases`. The file is `wiki/bench.toml` and stays in your project.
+`bench` tells you how many of them found their page among the first three answers and lists the others. Aim for 17 of 20. A
+miss often means that the page uses other words than the person who asks. Put those words into its `summary`, a heading or
+`aliases`.
 
-## 7. Day to day
+## Tell it more about the project
 
-- **Record as you go:** `memcrumbs log` for events, `decision` and `incident` for those, `rule` when the owner
-  corrects how the agent works. Agent-written rules and gotchas reach the header after the owner approves them:
-  `/memcrumbs-review` in Claude Code, which also takes them through suggestions and quarantined pages.
-- **Keep it current on a budget:** re-indexing is automatic and free; rewriting stale pages costs tokens. The
-  owner opens `memcrumbs dashboard --open` (or runs `memcrumbs plan`), picks pages and a budget, and the agent
-  works through `memcrumbs plan next` until the budget is used.
-- **Take the offers that help:** `memcrumbs suggest` lists merges, missing pages, guards and skills, with the
-  evidence. `suggest apply ID` writes one after the owner's yes, and `suggest undo ID` reverses it. With
-  transcripts on (`init` asks), the work you repeat becomes skill offers: a task flow or a pipeline (the same
-  steps in the same order in 3 tasks on 2 days, or in 6 tasks). The header pings with a count once a day; the
-  agent lists them only when you say so, since listing costs tokens.
-- **Weekly:** `bench` and `stats --usage` (output size per command). `check` runs by itself once a day after a
-  slow command, and the header names any page that holds secret-like text; run it after you fix one.
+`memcrumbs.toml` in the project's folder has the [settings](config.md). These are the ones people change:
 
-## Upgrading
+- `[[docs]]` adds other folders of Markdown, such as research notes. Old notes get `kind = "legacy"` and rank last.
+- `[search] synonyms` lists words your team uses for the same thing, like `[["kiln", "furnace"]]`.
+- `[security] secret_keys` names the settings that hold credentials in your files. Keys that end in password, secret, token
+  or apikey are covered without it.
+- `[security] never_index` adds files that must stay out. `.env` files and keys are out already.
 
+Afterwards run `memcrumbs index` and `memcrumbs check`, and mend each line that begins with `E`, because that is a secret.
+
+## Another agent, or by hand (ask the owner)
+
+`init` connects Claude Code. For any other agent that can run a command, write a block into `AGENTS.md`:
+
+```bash
+memcrumbs wire --target agents --repo .             # shows what it would write
+memcrumbs wire --target agents --repo . --apply
 ```
-memcrumbs update                     # newest release, then re-index and refresh the block, skill and allow rules
-memcrumbs -p <project> doctor
+
+[`wire`](cli.md#wire) without `--target` does by hand what `init` does for Claude Code.
+
+## Upgrading (ask the owner)
+
+```bash
+memcrumbs update
 ```
 
-`memcrumbs update --check` only says whether a newer release exists. To be told without asking, set
-`[update] notify = true` in `memcrumbs.toml`: the session header then shows one line when a release is out.
+This installs the newest release, indexes your projects again, renews the wiring and checks that memcrumbs still starts. If
+pip broke it, the version you had is put back. Your wiki is never rewritten. After an upgrade by hand with pip, run
+`memcrumbs update` once to finish it.
 
-By hand, upgrade with `pip install --upgrade memcrumbs` (0.2.0 has no `update` command, so this is the way up
-from it), then run `memcrumbs update` once: it finishes the upgrade by re-indexing and refreshing the wiring in
-each project, and a second run changes nothing. Until then the session header and `doctor` say the upgrade is
-not finished. Running `memcrumbs init` in the repo does the same for one project.
-
-On Windows, upgrading from 0.4.1 or older: run `python -m memcrumbs update` once. Those versions cannot replace
-the running `memcrumbs.exe` when Python's Scripts folder and %TEMP% are on different drives. Later versions move
-their launcher out of pip's way first.
-
-The wiki is plain markdown and an upgrade never rewrites it. To roll back, run
-`memcrumbs -p <project> wire --remove --apply` and reinstall the previous version.
+`memcrumbs update --check` only looks. With `notify = true` under `[update]` it looks once a day, and a session's opening
+text has a line when there is something new.
 
 ## Something wrong?
 
-If `memcrumbs` stops starting after an upgrade (`No module named 'memcrumbs'`), reinstall it with the Python it was
-installed with: `python -m pip install --upgrade memcrumbs`. `memcrumbs update` checks for this and repairs it
-itself, so this is only needed after an upgrade made by hand.
+`memcrumbs doctor` checks the install, the settings, the index and the session hook, and says how to mend what fails.
 
-Run `memcrumbs -p <project> doctor --share` and attach its output to a
-[bug report](https://github.com/mikedconcepcion/memcrumbs/issues/new/choose). It holds versions, counts,
-timings and pass/fail only: no paths, names or page text.
+If memcrumbs no longer starts (`No module named 'memcrumbs'`), install it again with the Python it was installed with:
+`python -m pip install --upgrade memcrumbs`. On Windows, `python -m memcrumbs update` works when `memcrumbs.exe` can't
+replace itself.
+
+To report a fault, attach what `memcrumbs doctor --share` prints to a
+[bug report](https://github.com/mikedconcepcion/memcrumbs/issues/new/choose). It holds versions, counts and times, and no
+paths, names or text of yours.

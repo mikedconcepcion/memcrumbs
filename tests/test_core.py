@@ -4,12 +4,12 @@ import textwrap
 import unittest
 from pathlib import Path
 
-from memcrumbs import indexer, markdown, plugins
+from memcrumbs import engines, indexer, markdown, plugins
 from memcrumbs.lint import lint
 from memcrumbs.outline import outline_text
 from memcrumbs.project import Project
 from memcrumbs.query import split_filters
-from memcrumbs.store import Store, fts_query
+from memcrumbs.query import fts_query
 
 
 class MarkdownTest(unittest.TestCase):
@@ -98,7 +98,7 @@ class IndexTest(unittest.TestCase):
         (proj / "wiki" / "bad.md").write_text("# Bad\npass" + "word=Sup3r" + "Secret!\n[[missing]]\n", encoding="utf-8")
         self.project = Project(proj / "memcrumbs.toml")
         self.api = plugins.load(self.project)
-        self.store = Store(self.project.index_path)
+        self.store = engines.open_index(self.project)
 
     def tearDown(self):
         self.store.close()
@@ -116,7 +116,8 @@ class IndexTest(unittest.TestCase):
         self.assertEqual((dec[0]["kind"], dec[0]["status"]), ("decision", "rejected"))
         self.assertEqual(len(self.store.search("rollback", kinds=["wiki"])), 3)  # "wiki" covers every wiki kind
         self.assertEqual(self.store.symbols("load_config")[0][4], 1)
-        body = " ".join(r[0] for r in self.store.db.execute("SELECT body FROM docs"))
+        body = " ".join(self.store.body(h["rowid"]) for h in self.store.listed(None, {}, 999, 10, heads=False))
+        self.assertIn("rollback was slower", body)
         self.assertNotIn("Sup3rSecret", body)                    # redacted before indexing
         found = {(lvl, msg.split(":")[0]) for lvl, _, msg in lint(self.project)}
         self.assertIn(("E", "secret-like value"), found)

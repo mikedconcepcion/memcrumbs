@@ -29,13 +29,23 @@ memcrumbs got in the way, more than how to build it.
 git clone https://github.com/mikedconcepcion/memcrumbs && cd memcrumbs
 python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e .
-python -m unittest discover -s tests              # the whole suite, about a minute
+python -m unittest discover -s tests              # the whole suite, over a minute; sh scripts/test.sh: half that
 memcrumbs scan .                                  # no secret-like values in the tree
 ```
 
+### Where things are
+
+- `memcrumbs/commands.py` is the table of commands: what each is called, takes and needs, and the function that runs it.
+- The modules stand in layers, listed in `tests/test_layers.py`: text and files, the project, the index, the install, the
+  wiki, setting up, the command line. A module imports only from its own layer and the ones under it, never in a circle.
+- `memcrumbs/extras/` holds what goes beyond looking up and keeping knowledge: offers from repeated work, skills and their
+  schedule, counted gotchas, the development reference, the dashboard. An extra may use the core. The core knows only the
+  places where an extra may attach (`memcrumbs/extend.py`), and a test runs it with the folder deleted.
+
 Before you open a pull request:
 
-- **Standard library only.** No new dependencies. memcrumbs makes no model calls, uses the network only in
+- **Standard library only.** No new dependencies. The one program that some packages carry keeps the index, and everything
+  works without it (`MEMCRUMBS_ENGINE=sqlite`). memcrumbs makes no model calls, uses the network only in
   `memcrumbs update`, runs no background service and installs no per-tool-call hooks; changes must keep it that
   way.
 - **Tests:** add or update a test for what you changed, and make the whole suite pass. CI runs it on Linux,
@@ -48,6 +58,7 @@ Before you open a pull request:
   in the pull request:
 
   ```bash
+  MEMCRUMBS_PROJECTS=bench memcrumbs -p kiln plugins --allow all      # once: the sample project's two plugins
   MEMCRUMBS_PROJECTS=bench memcrumbs -p kiln index --full
   MEMCRUMBS_PROJECTS=bench memcrumbs -p kiln bench bench/questions.toml
   MEMCRUMBS_PROJECTS=bench memcrumbs -p kiln bench bench/holdout2.toml

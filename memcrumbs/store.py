@@ -4,18 +4,16 @@ The index is a disposable cache: it carries a schema version and is rebuilt on a
 raises IndexBroken so the caller can rebuild it or answer from the files. Writers take short, explicit
 transactions; readers never wait for them (WAL)."""
 import contextlib
-import re
 import sqlite3
 import time
 from pathlib import Path
 
-from memcrumbs import cites, rank
-from memcrumbs.query import (fts_query, split_filters, term_pairs, wants_code, wants_procedure,  # fts_query is re-exported
-                             wants_tests)
+from memcrumbs import cites
+from memcrumbs.engine import FIELDS, WEIGHTS, Engine, IndexBroken, Locked
+from memcrumbs.rank import BadMatch
 from memcrumbs.synonyms import TABLE
 
 SCHEMA_VERSION = 8
-ROWID_BITS = 20                       # up to ~1M docs per file
 _TABLES = (
     "CREATE TABLE IF NOT EXISTS files(id INTEGER PRIMARY KEY, path TEXT UNIQUE, source TEXT, stamp TEXT)",
     "CREATE VIRTUAL TABLE IF NOT EXISTS docs USING fts5(kind UNINDEXED, path UNINDEXED, loc UNINDEXED, "
@@ -31,31 +29,9 @@ _TABLES = (
     "CREATE INDEX IF NOT EXISTS cite_path ON cites(path)",
     "CREATE TABLE IF NOT EXISTS pagefresh(path TEXT PRIMARY KEY, changed REAL, names TEXT)",
 )
-_BM25 = "bm25(docs, 0, 0, 0, 0, 0, 0, 6.0, 3.0, 1.0, 2.0)"      # title 6, section 3, body 1, tags 2
-WIKI_KINDS = ("wiki", "runbook", "decision", "incident", "journal", "fact")
-# ranking: hand-curated wiki first, raw legacy notes last; superseded crumbs below current ones
-BOOST = {"fact": 1.8, "wiki": 1.8, "runbook": 1.8, "decision": 1.8, "incident": 1.8, "journal": 1.0, "doc": 1.15,
-         "research": 1.15, "memory": 1.0, "code": 1.0, "bug": 0.9, "legacy": 0.75, "log": 0.5}
-STATUS_BOOST = {"superseded": 0.35, "draft": 0.8}
-COVERAGE_FLOOR = 0.5             # score x (floor + IDF-weighted share of query terms matched): 0.5 .. 1.5
-CODE_INTENT_BOOST = 2.5          # code hits when the question asks for code ("which function …")
-PROCEDURE_BOOST = 1.5            # runbook hits when the question asks for steps ("how do I …")
-SAME_FILE_DECAY = 0.5            # each further hit from one file scores half the one before
-TEST_FACTOR = 0.5                # a test file scores half, unless the question is about tests: tests restate the
-TEST_PATH = re.compile(r"/(tests?|testing|__tests__|specs?)/|/test_[^/]*$|_test\.\w+$|\.(test|spec)\.\w+$", re.I)
-                                 # words of the code they test, and the answer is usually the code
-CANDIDATES = 300
-
-
-LISTING_SCAN = 2000               # filter-only listings look at this many matching docs
-
-
-def _first_line(text):
-    """The telling line of a listed part: a table group's first data row, else its first non-empty line."""
-    lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
-    if len(lines) >= 3 and lines[0].startswith("|") and set(lines[1]) <= set("|-: "):
-        return lines[2]
-    return lines[0] if lines else ""
+_BM25 = "bm25(docs, 0, 0, 0, 0, 0, 0, %s, %s, %s, %s)" % tuple(WEIGHTS[c] for c in ("title", "section", "body", "tags"))
+SCAN_DF = 50_000                 # `among`: fetch a term's whole doclist up to this many docs
+ROWID_BITS = 20                  # a file owns 2**20 doc rows: up to ~1M docs per file
 
 
 def peek(path, flag="unreviewed"):
@@ -84,26 +60,12 @@ def peek(path, flag="unreviewed"):
         db.close()
 
 
-class IndexBroken(Exception):
-    """The index file is unreadable (corrupt, not a database)."""
+class Store(Engine):
+    version = SCHEMA_VERSION
 
-
-class Locked(Exception):
-    """Another process holds the write lock longer than we are willing to wait."""
-
-
-def expand_kinds(kinds):
-    out = []
-    for k in kinds or ():
-        out += WIKI_KINDS if k == "wiki" else (k,)
-    return out or None
-
-
-class Store:
     def __init__(self, path, synonyms=TABLE):
         self.path = Path(path)
-        self.synonyms = synonyms                                    # query expansion table (synonyms.build)
-        self.roots = ()                  # the project's repos ("c:/code/app/"): a test path is judged inside them
+        self.synonyms = synonyms
         self.path.parent.mkdir(parents=True, exist_ok=True)
         try:
             self.db = sqlite3.connect(str(path), timeout=30, isolation_level=None)   # explicit transactions
@@ -135,7 +97,16 @@ class Store:
     def close(self):
         self.db.close()
 
+    def warm(self):
+        """Nothing to start: SQLite runs in this process."""
+
+    ready = warm
+
     # ---- writes
+    def session(self, wait=0.25):
+        """The writers of one refresh. Here each is a transaction of its own, so others can write between them."""
+        return contextlib.nullcontext(self)
+
     @contextlib.contextmanager
     def writer(self, wait=0.25):
         """One write transaction. Waits at most `wait` seconds for the lock, then raises Locked."""
@@ -196,18 +167,6 @@ class Store:
         self.db.execute("DELETE FROM pagefresh")
         self.db.executemany("INSERT OR REPLACE INTO pagefresh VALUES(?,?,?)", rows)
 
-    def attach_fresh(self, hits):
-        """Each hit whose page has sources changed since it was verified gets `src_changed` (a time)."""
-        paths = sorted({h["path"] for h in hits})
-        if not paths:
-            return hits
-        got = dict(self.db.execute("SELECT path, changed FROM pagefresh WHERE path IN (%s)" % ",".join("?" * len(paths)),
-                                   paths))
-        for h in hits:
-            if h["path"] in got:
-                h["src_changed"] = got[h["path"]]
-        return hits
-
     def set_meta(self, k, v):
         self.db.execute("INSERT OR REPLACE INTO meta VALUES(?,?)", (k, str(v)))
 
@@ -215,10 +174,10 @@ class Store:
         r = self.db.execute("SELECT v FROM meta WHERE k=?", (k,)).fetchone()
         return r[0] if r else default
 
-    # ---- reads
+    # ---- what an engine answers
     @staticmethod
     def _where(kinds, filters):
-        sql, args = "", []
+        sql, args, filters = "", [], filters or {}
         if kinds:
             sql += " AND kind IN (%s)" % ",".join("?" * len(kinds))
             args += list(kinds)
@@ -230,113 +189,83 @@ class Store:
             args.append("%" + part.replace("\\", "/") + "%")
         return sql, args
 
-    def _match(self, match, kinds, n, cols, filters=None):
-        where, extra = self._where(kinds, filters or {})
+    def _ask(self, sql, args):
         try:
-            return self.db.execute("SELECT %s FROM docs WHERE docs MATCH ?%s ORDER BY %s LIMIT ?" % (cols, where, _BM25),
-                                   [match] + extra + [n]).fetchall()
-        except sqlite3.OperationalError:
-            return []
+            return self.db.execute(sql, args).fetchall()
+        except sqlite3.OperationalError as e:
+            raise BadMatch(str(e)) from None
 
-    def listing(self, kinds, filters, limit):
-        """Filters alone (`kind:decision status:rejected`): one hit per matching page, by path. With a status
-        filter, a page that only *contains* that verdict (table rows, a section) lists those parts instead, each
-        with its path:line, after the pages whose own status matches."""
+    def _best(self, cols, expr, limit, kinds, filters):
         where, args = self._where(kinds, filters)
-        keys = ("kind", "path", "loc", "title", "section", "snippet", "verified", "status", "flags", "score")
-        if not filters.get("status"):
-            rows = self.db.execute("SELECT kind, path, loc, title, section, substr(body, 1, 160), verified, status, "
-                                   "flags, 0 FROM docs WHERE rowid IN (SELECT min(rowid) FROM docs WHERE 1 = 1%s "
-                                   "GROUP BY path) ORDER BY path LIMIT ?" % where, args + [limit]).fetchall()
-            return self.attach_fresh([dict(zip(keys, r)) for r in rows])
-        matched = [dict(zip(keys, r)) for r in self.db.execute(
-            "SELECT kind, path, loc, title, section, substr(body, 1, 400), verified, status, flags, 0 FROM docs "
-            "WHERE 1 = 1%s ORDER BY path, loc LIMIT ?" % where, args + [LISTING_SCAN])]
-        names, totals = sorted({h["path"] for h in matched}), {}
-        for i in range(0, len(names), 500):                # under SQLite's 999-variable limit on old builds
+        return self._ask("SELECT %s FROM docs WHERE docs MATCH ?%s ORDER BY %s LIMIT ?" % (cols, where, _BM25),
+                         [expr] + args + [limit])
+
+    def matching(self, expr, limit, kinds=None, filters=None):
+        return [dict(zip(FIELDS, r)) for r in self._best(
+            "rowid, kind, path, loc, title, section, snippet(docs, 8, '[', ']', '…', 14), verified, status, flags, " + _BM25,
+            expr, limit, kinds, filters)]
+
+    def scores(self, expr, limit, kinds=None, filters=None):
+        return dict(self._best("rowid, " + _BM25, expr, limit, kinds, filters))
+
+    def count(self, expr):
+        return self._ask("SELECT count(*) FROM docs WHERE docs MATCH ?", (expr,))[0][0]
+
+    def among(self, expr, rowids, count):
+        if count <= SCAN_DF:         # one pass over the term's matches, intersected here, is far cheaper
+            return set(rowids).intersection(r for (r,) in self._ask("SELECT rowid FROM docs WHERE docs MATCH ?", (expr,)))
+        inlist = ",".join(str(int(i)) for i in rowids)       # FTS5 checks it one rowid at a time: huge doclists only
+        return {r for (r,) in self._ask("SELECT rowid FROM docs WHERE docs MATCH ? AND rowid IN (%s)" % inlist, (expr,))}
+
+    def listed(self, kinds, filters, limit, chars, heads):
+        where, args = self._where(kinds, filters)
+        cols = "rowid, kind, path, loc, title, section, substr(body, 1, %d), verified, status, flags, 0" % chars
+        sql = ("SELECT %s FROM docs WHERE rowid IN (SELECT min(rowid) FROM docs WHERE 1 = 1%s GROUP BY path) "
+               "ORDER BY path LIMIT ?" if heads else "SELECT %s FROM docs WHERE 1 = 1%s ORDER BY path, loc LIMIT ?")
+        return [dict(zip(FIELDS, r)) for r in self.db.execute(sql % (cols, where), args + [limit])]
+
+    def _each(self, sql, names):
+        """A two-column answer for a list of names, asked 500 at a time (old builds take 999 variables)."""
+        out = {}
+        for i in range(0, len(names), 500):
             chunk = names[i:i + 500]
-            totals.update(self.db.execute("SELECT path, count(*) FROM docs WHERE path IN (%s) GROUP BY path"
-                                          % ",".join("?" * len(chunk)), chunk))
-        pages, parts = [], []
-        for path in dict.fromkeys(h["path"] for h in matched):
-            mine = [h for h in matched if h["path"] == path]
-            if len(mine) >= totals.get(path, 0):           # every doc of the page carries it: the page's own status
-                pages.append(mine[0])
-            else:
-                parts += mine
-        for h in pages + parts:
-            h["snippet"] = _first_line(h["snippet"])
-        return self.attach_fresh((pages + parts)[:limit])
+            out.update(self.db.execute(sql % ",".join("?" * len(chunk)), chunk))
+        return out
 
-    def _test(self, path):
-        s = str(path).replace("\\", "/").lower()
-        root = next((r for r in self.roots if s.startswith(r)), None)
-        s = s[len(root) - 1:] if root else "/" + "/".join(s.split("/")[-3:])
-        return bool(TEST_PATH.search(s))
+    def sizes(self, paths):
+        return self._each("SELECT path, count(*) FROM docs WHERE path IN (%s) GROUP BY path", paths)
 
-    def search(self, q, kinds=None, limit=8, per_path=2):
-        """Ranked hits as dicts: kind, path, loc, title, section, snippet, verified, status, flags, score.
-        Candidates match any query term (BM25 favours docs matching more, and rarer, terms); docs that match
-        every term get a bonus."""
-        from memcrumbs.query import clean
-        q, filters = split_filters(clean(q))
-        kinds = expand_kinds((kinds or []) + filters.get("kind", []))
-        pairs = term_pairs(q, self.synonyms)                      # [(term with synonyms, term as typed)]
-        if not pairs:
-            return self.listing(kinds, filters, limit) if filters else []
-        if rank.is_long(pairs):
-            pairs = rank.effective_pairs(self.db, pairs)
-        expanded, plain = " OR ".join(e for e, _ in pairs), " OR ".join(p for _, p in pairs)
-        rows = self._match(expanded, kinds, CANDIDATES, "rowid, kind, path, loc, title, section, "
-                           "snippet(docs, 8, '[', ']', '…', 14), verified, status, flags, " + _BM25, filters)
-        keys = ("rowid", "kind", "path", "loc", "title", "section", "snippet", "verified", "status", "flags", "score")
-        hits = [dict(zip(keys, r)) for r in rows]
-        if expanded != plain and rank.is_long(pairs):
-            rank.damp(dict(self._match(plain, kinds, CANDIDATES, "rowid, " + _BM25, filters)), hits)
-        ids = [h["rowid"] for h in hits]
-        cover, known = rank.coverage(self.db, pairs, ids, int(self.get_meta("ndocs", 0) or 0))
-        code, proc, tests = wants_code(q), wants_procedure(q), wants_tests(q)
-        for h in hits:
-            intent = (CODE_INTENT_BOOST if code and h["kind"] == "code" else
-                      PROCEDURE_BOOST if proc and h["kind"] == "runbook" else 1.0)
-            if not tests and self._test(h["path"]):
-                intent *= TEST_FACTOR
-            h["score"] = h["score"] * BOOST.get(h["kind"], 1.0) * STATUS_BOOST.get(h["status"], 1.0) * (
-                COVERAGE_FLOOR + cover.get(h["rowid"], 1.0)) * intent
-            h["answers"] = round(cover.get(h["rowid"], 1.0) * known, 3)     # how much of the question it holds
-        hits.sort(key=lambda h: (h["score"], h["path"], h["loc"]))      # deterministic on ties
-        seen = {}
-        for h in hits:                         # a file's second hit counts half: distinct files come first
-            n = seen[h["path"]] = seen.get(h["path"], 0) + 1
-            h["score"] *= SAME_FILE_DECAY ** (n - 1)
-        hits.sort(key=lambda h: (h["score"], h["path"], h["loc"]))
-        rank.follow_links(self.db, hits, self._stems(),          # one hop: the page a top hit points at
-                          [p.strip('"*').lower() for _, p in pairs])
-        hits.sort(key=lambda h: (h["score"], h["path"], h["loc"]))
-        shown = set()
-        for h in hits:
-            h.pop("rowid", None)
-        out, seen = [], {}
-        for h in hits:
-            seen[h["path"]] = seen.get(h["path"], 0) + 1
-            if seen[h["path"]] <= per_path:
-                out.append(h)
-                shown.add(h["path"])
-            if len(out) >= limit:
-                break
-        for h in out:                          # a pointer is worth a line only if its page is not listed anyway
-            see = h.pop("see", None)
-            if see and see["path"] not in shown:
-                h["see"] = dict(path=see["path"], loc=see["loc"], title=see["title"], section=see["section"])
-        return self.attach_fresh(out)
+    def changed(self, paths):
+        return self._each("SELECT path, changed FROM pagefresh WHERE path IN (%s)", paths)
 
-    def _stems(self):
-        """Markdown page slug → path, for following [[links]] (cached per store)."""
-        if getattr(self, "_stem_map", None) is None:
-            self._stem_map = {}
-            for (p,) in self.db.execute("SELECT path FROM files WHERE path LIKE '%.md' ORDER BY length(path), path"):
-                self._stem_map.setdefault(Path(p).stem.lower(), p)
-        return self._stem_map
+    def body(self, rowid):
+        r = self.db.execute("SELECT body FROM docs WHERE rowid=?", (rowid,)).fetchone()
+        return r[0] if r else ""
+
+    def head(self, path):
+        """Found through the file's rowid range: `WHERE path=` would scan the whole table."""
+        r = self.db.execute("SELECT id FROM files WHERE path=?", (path,)).fetchone()
+        return self.db.execute("SELECT loc, title FROM docs WHERE rowid >= ? AND rowid < ? ORDER BY rowid LIMIT 1",
+                               (r[0] << ROWID_BITS, (r[0] + 1) << ROWID_BITS)).fetchone() if r else None
+
+    def pages(self):
+        return [p for (p,) in self.db.execute("SELECT path FROM files WHERE path LIKE '%.md' ORDER BY length(path), path")]
+
+    def cites(self, target):
+        return self.db.execute("SELECT token, path, loc, kind, status, title, section FROM cites WHERE target = ? "
+                               "ORDER BY rowid", (target,)).fetchall()
+
+    def total(self):
+        return int(self.get_meta("ndocs", 0) or 0)
+
+    # ---- the rest of the index
+    def sound(self):
+        """Whether SQLite's own check of the file finds nothing."""
+        return self.db.execute("PRAGMA quick_check").fetchone()[0] == "ok"
+
+    def count_docs(self):
+        """Counted now; `total` reads the number kept by the last refresh."""
+        return self.db.execute("SELECT count(*) FROM docs").fetchone()[0]
 
     def symbols(self, name, limit=10, path_like=None):
         res = []
@@ -346,7 +275,7 @@ class Store:
             if path_like:
                 sql += " AND path LIKE ?"
                 args.append("%" + path_like + "%")
-            for r in self.db.execute(sql + " ORDER BY kind='const', length(path), path, line LIMIT ?", args + [limit]):
+            for r in self.db.execute(sql + " ORDER BY kind='const', length(path), path, line, rowid LIMIT ?", args + [limit]):
                 if r not in res:
                     res.append(r)
             if len(res) >= limit:
@@ -361,7 +290,7 @@ class Store:
         return [p for (p,) in self.db.execute("SELECT path FROM files ORDER BY path")]
 
     def counts(self):
-        kinds = dict(self.db.execute("SELECT kind, count(*) FROM docs GROUP BY kind"))
+        kinds = dict(self.db.execute("SELECT kind, count(*) FROM docs GROUP BY kind ORDER BY kind"))
         nsym = self.db.execute("SELECT count(*) FROM symbols").fetchone()[0]
         nfiles = self.db.execute("SELECT count(*) FROM files").fetchone()[0]
         return kinds, nsym, nfiles
