@@ -12,6 +12,7 @@ import os
 import re
 import shutil
 import stat
+import sys
 import tomllib
 from pathlib import Path
 
@@ -144,9 +145,10 @@ def _remove(folder, names):
     def writable(func, path, _):
         os.chmod(path, stat.S_IWRITE)
         func(path)
+    retry = {"onexc" if sys.version_info >= (3, 12) else "onerror": writable}           # the same call, renamed in 3.12
     for name in names:
         p = folder / name
-        shutil.rmtree(p, onexc=writable) if p.is_dir() else p.unlink(missing_ok=True)
+        shutil.rmtree(p, **retry) if p.is_dir() else p.unlink(missing_ok=True)
 
 
 def _entries(folder, but=()):

@@ -116,8 +116,9 @@ class WithoutExtras(unittest.TestCase):
         cls.tmp.cleanup()
 
     def say(self, *argv, code=0):
-        r = subprocess.run([sys.executable, "-m", "memcrumbs", "-p", "kiln"] + list(argv), cwd=self.root, env=self.env,
-                           capture_output=True, text=True, encoding="utf-8")
+        # -S: an editable install would hand the missing extras over from the folder it was made of
+        r = subprocess.run([sys.executable, "-S", "-m", "memcrumbs", "-p", "kiln"] + list(argv), cwd=self.root,
+                           env=self.env, capture_output=True, text=True, encoding="utf-8")
         self.assertNotIn("Traceback", r.stderr, argv)
         self.assertEqual(r.returncode, code, (argv, r.stdout[-400:], r.stderr[-400:]))
         return r.stdout + r.stderr
