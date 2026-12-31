@@ -3,11 +3,11 @@ import contextlib
 import io
 import json
 import os
-import sqlite3
 import unittest
 from pathlib import Path
 
-from memcrumbs import header, plugins, project as proj, writeset
+import index_tools
+from memcrumbs import engines, header, plugins, project as proj, writeset
 from memcrumbs.output import Out
 from memcrumbs.redact import RedactionError, Redactor
 from test_cli import ProjectCase, run
@@ -48,9 +48,10 @@ class FailClosedIndexTest(ProjectCase):
         from unittest import mock
         with mock.patch.object(Redactor, "_apply", side_effect=ValueError("boom")):
             code, out = run(["-p", "t", "index"])
-        db = sqlite3.connect(str(proj.resolve("t").index_path))
-        body = " ".join(r[0] for r in db.execute("SELECT title || ' ' || body FROM docs"))
-        db.close()
+        store = engines.open_index(proj.resolve("t"))
+        body = " ".join(h["title"] + " " + store.body(h["rowid"]) for h in store.listed(None, {}, 999, 10, heads=False))
+        store.close()
+        self.assertIn("RedactionError", body)
         self.assertNotIn("Vb7!", body)
         self.assertNotIn("zebra", body)                 # nothing of that file, not just the secret
         self.assertNotIn("Vb7!", out)
@@ -136,6 +137,7 @@ class HeaderTest(ProjectCase):
                                               "".join("- gotcha %d %s\n" % (i, "x" * 150) for i in range(12)), encoding="utf-8")
         (self.wiki / "index.md").write_text("# T\n## Map\n" + "".join("- map line %d %s\n" % (i, "y" * 100) for i in range(30)),
                                             encoding="utf-8")
+        self.approve_lines()
 
     def test_hard_cap_and_no_section_silently_dropped(self):
         (self.projects / "t" / "memcrumbs.toml").write_text(
@@ -156,25 +158,19 @@ class HeaderTest(ProjectCase):
 
     def test_header_reads_files_when_the_index_is_broken_or_locked(self):
         p = proj.resolve("t")
-        p.data.mkdir(parents=True, exist_ok=True)
-        p.index_path.write_bytes(b"this is not a database" * 100)
+        index_tools.damage(p)
         code, out = run(["-p", "t", "status", "--hook"])
         self.assertEqual(code, 0)
         self.assertIn("index unavailable", out)
         self.assertIn("rule 0", out)
-        p.index_path.unlink()
+        index_tools.remove(p)
         run(["-p", "t", "index"])
-        db = sqlite3.connect(str(p.index_path), timeout=0)
-        db.execute("BEGIN EXCLUSIVE")
-        try:
+        with index_tools.held(p, "EXCLUSIVE"):
             code, out = run(["-p", "t", "status", "--hook"])
             self.assertEqual(code, 0)
             self.assertIn("rule 0", out)
             code, out = run(["-p", "t", "find", "rule"])       # a reader never fails because of a writer
             self.assertEqual(code, 0)
-        finally:
-            db.rollback()
-            db.close()
 
     def test_external_docs_never_enter_the_header(self):
         docs = Path(self.tmp.name) / "docs"
@@ -194,6 +190,7 @@ class HeaderTest(ProjectCase):
         (self.projects / "t" / "memcrumbs.toml").write_text(
             'name = "t"\nplugins = ["plugins/ok.py", "plugins/bad.py"]\n[status]\nsections = ["live", "map"]\n',
             encoding="utf-8")
+        self.allow_plugins()
         code, out = run(["-p", "t", "status", "--hook"])
         self.assertEqual(code, 0)
         self.assertIn("LIVE-LINE", out)

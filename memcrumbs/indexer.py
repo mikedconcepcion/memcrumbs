@@ -7,20 +7,27 @@ import time
 from pathlib import Path
 
 from memcrumbs import freshness
-from memcrumbs.sources import Doc
-from memcrumbs.store import Locked
+from memcrumbs.doc import Doc
+from memcrumbs.engine import Locked
 from memcrumbs.util import posix
 
 BATCH = 400
 
 
-def _load(key, loader):
+CLOSED = "closed"                                # the stamp of a file that could not be opened: it is tried again
+
+
+def _load(key, st, loader, known):
+    """(stamp, docs, symbols). None: it cannot be opened now, and what the index holds of it stays."""
     try:
         out = loader()
-        docs, syms = out[0], out[1]
-        return list(docs), list(syms)
+        return st, list(out[0]), list(out[1])
     except Exception as e:                       # one bad file must not stop the index; its text is not kept
-        return [Doc("log", key, 1, Path(key).name, "index error", type(e).__name__)], []
+        if isinstance(e, OSError):
+            if known is not None:
+                return None
+            st = CLOSED
+        return st, [Doc("log", key, 1, Path(key).name, "index error", type(e).__name__)], []
 
 
 def _fresh(project):
@@ -79,27 +86,48 @@ def refresh(project, api, store, only=None, force=False, throttle=60, wait=0.25)
     if due and not only:
         _unloaded(api, store, force, stats, pending, claimed)
     try:
-        if force and not only and pending:               # `index --full` rebuilds from empty tables
+        late = _write(project, store, pending, force and not only, due, now, wait)
+        if late:
+            stats["skipped"] = "could not open %s%s; answers come from the text read before" % (
+                Path(late[0]).name, " and %d more" % (len(late) - 1) if late[1:] else "")
+    except Locked:
+        stats["skipped"] = "another memcrumbs process is writing the index; answers come from the last index"
+    return stats
+
+
+def _write(project, store, pending, whole, due, now, wait):
+    """Returns the files that could not be opened and whose earlier text stays."""
+    late, changed = [], whole and bool(pending)
+    with store.session(wait):
+        if whole and pending:               # `index --full` rebuilds from empty tables
             with store.writer(wait):
                 store.reset()
         for i in range(0, len(pending), BATCH):
-            batch = [(op, name, key, st, _load(key, loader) if op == "put" else None)
-                     for op, name, key, st, loader in pending[i:i + BATCH]]
+            batch = []
+            for op, name, key, st, loader in pending[i:i + BATCH]:
+                known = None if whole else store.file_stamp(key)
+                loaded = _load(key, st, loader, known) if op == "put" else ()
+                if loaded is not None:
+                    batch.append((name, key, loaded))
+                elif known != CLOSED:
+                    late.append(key)
+            if not batch:
+                continue
+            changed = True
             with store.writer(wait):
-                for op, name, key, st, loaded in batch:
-                    if op == "put":
-                        store.replace(key, name, st, *loaded)
+                for name, key, loaded in batch:
+                    if loaded:
+                        store.replace(key, name, *loaded)
                     else:
                         store.drop(key)
-        if due or pending:
+        if due or changed:
+            store.begin()
             fresh = _fresh(project)                  # git runs outside the lock
             with store.writer(wait):
                 if due:
                     store.set_meta("refreshed", now)
                 if fresh is not None:
                     store.set_fresh(fresh)
-                if pending or store.get_meta("ndocs") is None:
-                    store.set_meta("ndocs", store.db.execute("SELECT count(*) FROM docs").fetchone()[0])
-    except Locked:
-        stats["skipped"] = "another memcrumbs process is writing the index; answers come from the last index"
-    return stats
+                if changed or store.get_meta("ndocs") is None:
+                    store.set_meta("ndocs", store.count_docs())
+    return late

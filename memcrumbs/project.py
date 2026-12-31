@@ -6,7 +6,7 @@ from functools import cached_property, lru_cache
 from pathlib import Path
 
 from memcrumbs.redact import Redactor
-from memcrumbs.util import matches, posix
+from memcrumbs.util import matches, posix, read_text
 
 CONFIG_NAME = "memcrumbs.toml"
 USER_DIR = Path.home() / ".memcrumbs"
@@ -22,18 +22,22 @@ NEVER_INDEX = (
 STATUSES = ("current", "draft", "accepted", "rejected", "parked", "superseded")
 
 
+def user_config():
+    """~/.memcrumbs/config.toml: what holds for every project of this person."""
+    cfg = USER_DIR / "config.toml"
+    if not cfg.exists():
+        return {}
+    with open(cfg, "rb") as f:
+        return tomllib.load(f)
+
+
 def projects_dir():
     """Where project folders live — keep them OUT of the package repo (they hold private wikis):
     $MEMCRUMBS_PROJECTS, else `projects_dir` in ~/.memcrumbs/config.toml, else ~/.memcrumbs/projects."""
     if os.environ.get("MEMCRUMBS_PROJECTS"):
         return Path(os.environ["MEMCRUMBS_PROJECTS"])
-    cfg = USER_DIR / "config.toml"
-    if cfg.exists():
-        with open(cfg, "rb") as f:
-            d = tomllib.load(f).get("projects_dir")
-        if d:
-            return Path(d).expanduser()
-    return USER_DIR / "projects"
+    d = user_config().get("projects_dir")
+    return Path(d).expanduser() if d else USER_DIR / "projects"
 
 
 
@@ -45,20 +49,32 @@ def _resolved(path):
         return Path(path)
 
 
+def _shared_config(own_path, cfg):
+    return (own_path.parent / Path(str(cfg["folder"])).expanduser() / CONFIG_NAME).resolve()
+
+
 class Project:
     def __init__(self, cfg_path):
-        self.cfg_path = Path(cfg_path).resolve()
-        self.dir = self.cfg_path.parent
-        with open(self.cfg_path, "rb") as f:
+        self.own_path = self.cfg_path = Path(cfg_path).resolve()
+        self.home = self.dir = self.own_path.parent
+        with open(self.own_path, "rb") as f:
             self.cfg = tomllib.load(f)
-        for table in ("check", "security", "status", "search", "code", "facts", "review", "suggest", "update"):
+        self.shared = "folder" in self.cfg           # kept in a Git repository: own.py says what is where
+        if self.shared:
+            from memcrumbs import own
+            mine, self.cfg_path = self.cfg, _shared_config(self.own_path, self.cfg)
+            self.dir = self.cfg_path.parent
+            self.cfg = own.settings(own.load(self.cfg_path), mine, self.dir, self.home)
+        for table in ("check", "security", "status", "search", "code", "facts", "review", "suggest", "update", "index"):
             if table in self.cfg and not isinstance(self.cfg[table], dict):
                 raise ValueError("[%s] must be a table" % table)
         self.name = self.cfg.get("name", self.dir.name)
         self.title = self.cfg.get("title", self.name)
         self.wiki = (self.dir / self.cfg.get("wiki", "wiki")).resolve()
         self.repos = [self.path(r) for r in self.cfg.get("repos", [])]
-        self.data = self.dir / ".memcrumbs"
+        if self.shared and self.dir not in self.wiki.parents:
+            raise ValueError("the wiki of a shared project is inside its folder, not %s" % posix(self.wiki))
+        self.data = self.home / ".memcrumbs"
         self.index_path = self.data / "index.db"
         self.check_cfg = self.cfg.get("check", {})
         sec = self.cfg.get("security", {})
@@ -67,7 +83,7 @@ class Project:
 
     @cached_property
     def redact(self):
-        return Redactor(self.dir / "secrets.deny", self.secret_keys)
+        return Redactor(self.home / "secrets.deny", self.secret_keys)
 
     def path(self, p):
         """Config paths: absolute as given, relative ones resolve against the project folder."""
@@ -124,6 +140,22 @@ def is_blocked(path, patterns=NEVER_INDEX):
 BROKEN = {}                     # folder name -> why its memcrumbs.toml could not be read (shown when it is chosen)
 
 
+def _why(cfg, e):
+    from memcrumbs import conflicts
+    try:
+        try:
+            with open(cfg, "rb") as f:
+                cfg = _shared_config(cfg, tomllib.load(f))
+        except (KeyError, ValueError):
+            pass
+        n = conflicts.first_mark(read_text(cfg))
+    except OSError:
+        n = None
+    if n:
+        return "line %d: merge conflict: keep one side, or both, and take the marks out" % n
+    return "%s: %s" % (type(e).__name__, str(e).splitlines()[0][:160] if str(e) else "")
+
+
 def all_projects():
     """Every project whose config parses. One broken config never stops the others (it is recorded in BROKEN)."""
     out = []
@@ -131,7 +163,7 @@ def all_projects():
         try:
             out.append(Project(p))
         except (OSError, ValueError, TypeError) as e:       # tomllib.TOMLDecodeError is a ValueError
-            BROKEN[p.parent.name] = "%s: %s" % (type(e).__name__, str(e).splitlines()[0][:160] if str(e) else "")
+            BROKEN[p.parent.name] = _why(p, e)
     return out
 
 
@@ -141,7 +173,7 @@ def resolve(name=None, cwd=None):
     projects = all_projects()
     if name:
         for p in projects:
-            if p.name == name or p.dir.name == name:
+            if p.name == name or p.home.name == name:
                 return p
         if name in BROKEN:
             raise SystemExit("memcrumbs: the config of project %r cannot be read (%s)" % (name, BROKEN[name]))
@@ -161,7 +193,7 @@ def resolve(name=None, cwd=None):
 def _by_path(projects, cwd):
     best, best_len = None, -1
     for p in projects:
-        for root in [p.dir] + p.repos:
+        for root in [*{p.dir, p.home}, *p.repos]:
             try:
                 root = root.resolve()
             except OSError:
@@ -188,3 +220,16 @@ def _main_worktree_path(cwd):
         return common.parent / cwd.relative_to(top)
     except ValueError:
         return common.parent
+
+
+def exact_page(project, name):
+    """A write needs one unambiguous page: a wiki-relative path, or a file name that only one page has."""
+    rel = name[5:] if name.startswith("wiki/") else name
+    cand = project.wiki / (rel if rel.endswith(".md") else rel + ".md")
+    if cand.exists():
+        return cand
+    hits = [p for p in project.wiki_pages() if p.stem.lower() == name.lower().removesuffix(".md")]
+    if len(hits) == 1:
+        return hits[0]
+    raise SystemExit("memcrumbs: %s page %r%s" % ("ambiguous" if hits else "no", name,
+                                                 (": " + ", ".join(project.rel(h) for h in hits)) if hits else ""))

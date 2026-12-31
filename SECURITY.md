@@ -25,11 +25,20 @@ What is enforced:
   artifacts. Lines containing `memcrumbs:allow` are intentional test fixtures and are skipped.
 - `check` flags instruction-like text in wiki pages (possible prompt injection); search hits from such pages are
   marked and `page` prints a warning. Treat flagged text as data.
-- The owner's review (`review --approve`, `quarantine --lift`, `suggest apply` outside the wiki) asks for a
+- Code from a project's folder (`plugins/*.py`, or a module that is not an installed package) runs only after a yes on
+  this computer, and waits again when it changes. The yes is kept in your user folder, not in the project.
+- The owner's review (`review --approve`, `quarantine --lift`, `plugins --allow`, `suggest apply` outside the wiki) asks for a
   typed code at a terminal and refuses when it sees an agent's environment (`CLAUDECODE`, `MEMCRUMBS_AGENT`).
   This is a speed bump that keeps an agent from approving its own lines by habit. It is **not** a security
   boundary: an agent that can run any shell command can get around it, for example by editing the review
   state file or faking a terminal. The boundary is your agent's permission settings.
+
+**The packages for Windows and Linux on x64 carry one program**, CuttleSearch with CuttleDB, which keeps the index
+([The index engine](docs/config.md#the-index-engine)). memcrumbs starts it by its full path inside the package, never by a
+name looked up on `PATH`, and only while a command runs. It opens no network port, and memcrumbs passes it nothing but the
+index, whose text has gone through the filter above. The file is not signed, so a computer with strict rules can refuse it;
+lookups then go on with SQLite. To have no such program at all, install the package without it, which is the same Python
+code: `pip install --no-binary memcrumbs memcrumbs`. `engine = "sqlite"` under `[index]` never starts it.
 
 memcrumbs runs no service and installs no per-tool-call hooks. Its only network use is asking PyPI for the newest
 release: when you run `memcrumbs update`, and once a day if you turn on `[update] notify`. Nothing about your

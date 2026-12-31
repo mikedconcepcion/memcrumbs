@@ -1,7 +1,7 @@
 """MQL4/MQL5 outliner: inputs, #defines, structs/classes, top-level functions (brace-matched)."""
 import re
 
-from memcrumbs.outline import register
+from memcrumbs.outline.registry import register
 from memcrumbs.outline.braces import block_end
 from memcrumbs.util import clip, split_lines
 

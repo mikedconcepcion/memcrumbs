@@ -3,6 +3,7 @@ index, the wired SessionStart hook (run for real: exit 0, time, output size), us
 
 `--share` prints only shape — versions, counts, timings and pass/fail per check, no paths, names or text — so
 it can be pasted into a public bug report without revealing anything about the project."""
+import contextlib
 import json
 import os
 import platform
@@ -15,25 +16,28 @@ import sys
 import time
 from pathlib import Path
 
-from memcrumbs import __version__, claude_settings, header, plan, synonyms, usage
+from memcrumbs import (__version__, bench, claude_settings, engines, extend, header, plan, update, update_install,
+                       usage)
+from memcrumbs.engine import EngineFailed, IndexBroken, Locked
 from memcrumbs.lint import DEPRECATED
-from memcrumbs.store import SCHEMA_VERSION, IndexBroken, Locked, Store
-from memcrumbs.util import posix, read_text
+from memcrumbs.project import BROKEN
+from memcrumbs.util import posix
 
 SCHEMA = {"": {"name", "title", "wiki", "repos", "plugins", "code", "docs", "security", "search", "check", "status",
-               "facts", "suggest", "review", "update", "reference"},
+               "facts", "suggest", "review", "update", "reference", "index"},
           "code": {"roots", "include", "exclude"}, "docs": {"name", "root", "include", "exclude", "kind"},
           "security": {"never_index", "secret_keys"}, "search": {"synonyms", "thesaurus", "thesaurus_remove"},
           "check": {"max_lines", "stale_days"},
           "status": {"sections", "max_tokens", "max_chars", "rules", "map_lines", "gotchas", "journal", "style_rules"},
           "facts": {"page", "bind"}, "suggest": {"transcripts", "query_log", "gap_cover"}, "review": {"gate_header"}, "update": {"notify"},
-          "reference": {"reflect"}}
+          "reference": {"reflect"}, "index": {"engine"}}
 HOOK_SLOW_MS, HOOK_FAIL_MS = 1500, 5000
 
 
 def _environment():
     try:
-        sqlite3.connect(":memory:").execute("CREATE VIRTUAL TABLE t USING fts5(x)")
+        with contextlib.closing(sqlite3.connect(":memory:")) as db:
+            db.execute("CREATE VIRTUAL TABLE t USING fts5(x)")
         fts = True
     except sqlite3.OperationalError:
         fts = False
@@ -63,7 +67,6 @@ def _environment():
 
 
 def _config(project):
-    from memcrumbs.project import BROKEN
     unknown, tables = [], []
     for key in project.cfg:
         if key not in SCHEMA[""]:
@@ -93,7 +96,7 @@ def _wiki(project):
                if not (project.wiki / f).exists()]
     yield ("warn" if missing or not pages else "ok", "wiki", "%d pages%s" % (len(pages), "; header sections without a "
            "page: " + ", ".join(missing) if missing else ""), dict(pages=len(pages), header_pages_missing=len(missing)))
-    deny = project.dir / "secrets.deny"
+    deny = project.home / "secrets.deny"
     plain = 0
     if deny.exists():
         plain = sum(1 for ln in deny.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -101,8 +104,8 @@ def _wiki(project):
     tracked = False
     if deny.exists():
         try:
-            inside = subprocess.run(["git", "-C", str(project.dir), "rev-parse"], capture_output=True).returncode == 0
-            tracked = inside and subprocess.run(["git", "-C", str(project.dir), "check-ignore", "-q", str(deny)],
+            inside = subprocess.run(["git", "-C", str(project.home), "rev-parse"], capture_output=True).returncode == 0
+            tracked = inside and subprocess.run(["git", "-C", str(project.home), "check-ignore", "-q", str(deny)],
                                                 capture_output=True).returncode != 0
         except OSError:                              # no git: nothing to leak into
             tracked = False
@@ -116,25 +119,57 @@ def _wiki(project):
     yield status, "secrets.deny", detail, dict(plain=plain, unignored=tracked, malformed=bad)
 
 
+def _engine(project):
+    """The engine in use and why. A program that failed is tried now; one this computer refused is not."""
+    refused = engines.refused(project)
+    if not refused:
+        engines.forget_failure(project)
+    choice = engines.choose(project)
+    if choice.name == "cuttle":
+        try:
+            st = engines.open_index(project, choice)
+            try:
+                st.trial()
+            finally:
+                st.close()
+        except EngineFailed as e:
+            engines.note_failure(project, e)
+            choice, refused = engines.choose(project), e.refused
+        except (IndexBroken, Locked):
+            pass                                         # the next line tells it
+    lost = engines.program.path() or engines.program.taken()
+    missed = choice.name == "sqlite" and choice.asked != "sqlite" and (choice.asked == "cuttle" or lost)
+    said = "%s (%s)" % (engines.NAMES[choice.name], choice.why)
+    if missed and refused:
+        said += ('. Lookups work as before and nothing is lost. It is not tried again until `memcrumbs index --full`; to '
+                 'keep SQLite, put engine = "sqlite" under [index] in memcrumbs.toml')
+    yield ("warn" if missed else "ok", "index engine", said, dict(engine=choice.name, engine_asked=choice.asked,
+                                                                  engine_refused=refused))
+
+
 def _index(project):
     try:
-        st = Store(project.index_path, synonyms.for_project(project))
+        st = engines.open_index(project)
     except (IndexBroken, Locked) as e:
         yield "fail", "index", "%s — run: memcrumbs index --full" % e, dict(index_ok=False)
         return
     try:
         kinds, nsym, nfiles = st.counts()
-        ok = st.db.execute("PRAGMA quick_check").fetchone()[0] == "ok"
+        ok = not nfiles or st.sound()
         age = st.age()
     finally:
         st.close()
     if not nfiles:
-        yield ("warn", "index", "needs a build (new install or schema upgrade to v%d): it builds on the first lookup, "
-               "or run memcrumbs index" % SCHEMA_VERSION, dict(index_ok=ok, files=0, needs_build=True))
+        yield ("warn", "index", "needs a build (new install, another engine or a newer index form): it builds on the first "
+               "lookup, or run memcrumbs index", dict(index_ok=ok, files=0, needs_build=True))
         return
     yield ("ok" if ok else "warn", "index", "schema v%d · %d files · %d docs · %d symbols · refreshed %s" % (
-        SCHEMA_VERSION, nfiles, sum(kinds.values()), nsym, "%d min ago" % (age // 60) if age else "never"),
+        st.version, nfiles, sum(kinds.values()), nsym, "%d min ago" % (age // 60) if age else "never"),
         dict(index_ok=ok, files=nfiles, docs=sum(kinds.values()), symbols=nsym))
+    choice = engines.choose(project)
+    if nfiles >= engines.LARGE and (choice.name, choice.asked) == ("cuttle", "auto"):
+        yield ("ok", "index size", "with %d files SQLite answers a little sooner, and much sooner after an edit. To use it, put "
+               'engine = "sqlite" under [index] in memcrumbs.toml' % nfiles, dict(sqlite_quicker=True))
 
 
 def _header_hook(argv):
@@ -200,19 +235,14 @@ def _use(project):
         yield ("warn" if bad else "ok", "find usage", "%d runs · p95 ≈ %d tokens · %s%% without results" % (
             u["n"], u["p95_tokens"], u.get("zero_results_pct", "-")), dict(find_runs=u["n"], find_p95_tokens=u["p95_tokens"],
                                                                          find_zero_pct=u.get("zero_results_pct")))
-    from memcrumbs import suggest_gaps
-    if suggest_gaps.enabled(project):                # a log that never fills is visible
-        log = project.data / "gaps.jsonl"
-        n = sum(1 for ln in read_text(log).splitlines() if ln.strip() and '"q"' in ln) if log.exists() else 0
-        yield "ok", "gap log", "%d unanswered lookups logged%s" % (n, "" if n else " (none yet: lookups the wiki "
-                                                                   "answers are not logged)"), dict(gap_log=n)
-    from memcrumbs import bench
+    for rows in extend.each("doctor", project):
+        yield from rows
     path = bench.default_path(project)
     if not path.exists():
         yield "warn", "bench", "no questions yet: when a lookup misses, memcrumbs bench --add \"<q>\" --expect <page>", \
             dict(bench_questions=0)
         return
-    st = Store(project.index_path, synonyms.for_project(project))
+    st = engines.open_index(project)
     try:
         if not st.counts()[2]:
             yield ("warn", "bench", "skipped: the index is not built yet (memcrumbs index, then doctor again)",
@@ -227,7 +257,6 @@ def _use(project):
 
 
 def _update(project):
-    from memcrumbs import update, update_install
     done = update.unfinished(project)
     if done:
         yield "warn", "update", "memcrumbs was upgraded to %s; the wiring is from %s: memcrumbs update finishes it " \
@@ -266,9 +295,10 @@ def _plugin_fix(project, spec):
 
 def run(out, project, api, share=False):
     checks = list(_environment()) + list(_config(project))
-    checks += [("fail", "plugin", "%s failed to load: %s. %s" % (spec, err, _plugin_fix(project, spec)),
+    checks += [("warn", "plugin", "%s does not run: %s" % (spec, err), dict(plugin_ok=None)) if spec in api.waiting else
+               ("fail", "plugin", "%s failed to load: %s. %s" % (spec, err, _plugin_fix(project, spec)),
                 dict(plugin_ok=False)) for spec, err in api.errors]
-    for gen in (_wiki, _index, _use, _plan, _update, _hooks):     # the hook runs memcrumbs from PATH: last
+    for gen in (_wiki, _engine, _index, _use, _plan, _update, _hooks):     # the hook runs memcrumbs from PATH: last
         try:
             checks += list(gen(project))
         except Exception as e:                       # a broken check is itself a finding, never a crash

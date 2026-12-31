@@ -2,7 +2,7 @@
 import ast
 import re
 
-from memcrumbs.outline import register
+from memcrumbs.outline.registry import register
 from memcrumbs.util import clip, split_lines
 
 

@@ -8,7 +8,8 @@ import sys
 from pathlib import Path
 from unittest import mock
 
-from memcrumbs import project as proj, schedule
+from memcrumbs import project as proj
+from memcrumbs.extras import schedule
 from test_cli import ProjectCase, run
 
 TODAY = dt.date(2026, 10, 15)                         # a Thursday

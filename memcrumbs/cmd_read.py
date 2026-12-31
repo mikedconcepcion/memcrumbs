@@ -2,9 +2,9 @@
 every hit carries its path:line, age and status."""
 from pathlib import Path
 
-from memcrumbs import cites, freshness, markdown, outline as ol, rank, usage
+from memcrumbs import answer, cites, extend, facts, freshness, markdown, outline as ol, rank, usage
 from memcrumbs.query import error_phrases, filter_text, split_filters, term_pairs, wants_code, wants_procedure
-from memcrumbs.store import WIKI_KINDS
+from memcrumbs.engine import WIKI_KINDS
 from memcrumbs.guard import instruction_like
 from memcrumbs.util import clip, posix, read_text, shq, split_lines
 
@@ -19,7 +19,7 @@ def explain(out, store, q):
     words, filters = split_filters(q)
     pairs = term_pairs(words, store.synonyms)
     long = rank.is_long(pairs)
-    used = rank.effective_pairs(store.db, pairs) if long else pairs
+    used = rank.effective_pairs(store, pairs) if long else pairs
     intent = "code first" if wants_code(words) else "runbooks first" if wants_procedure(words) else "none"
     out("query read as: %d terms%s · intent: %s%s" % (
         len(pairs), (" · filters: " + ", ".join("%s=%s" % (k, ",".join(v)) for k, v in filters.items())) if filters else "",
@@ -29,7 +29,7 @@ def explain(out, store, q):
     for (expanded, plain), (_, eff) in zip(pairs, used):
         syn = [a for a in expanded.strip("()").split(" OR ") if a != plain]
         try:
-            df = rank._df(store.db, plain)
+            df = store.count(plain)
         except Exception:
             df = 0
         damped = long and syn and eff == plain
@@ -61,11 +61,16 @@ def find(out, project, store, q, kinds=None, limit=8, track=True):
     if track:
         usage.record_hits(project, [project.rel(h["path"]) for h in hits if h["kind"] in WIKI_KINDS])
     out.list_key = "hits"
-    cache, cited, rows = {}, {}, []
+    cache, pages, cited, rows = {}, {}, {}, []
+    is_clear = answer.clear(hits, exact)
+    text, page_whole = answer.whole(project, hits[0], is_clear, pages) if hits else ("", False)
     for h in hits:
         rows.append(dict(kind=h["kind"], path=project.show(h["path"]), line=h["loc"], title=h["title"],
                          section=h["section"], snippet=clip(h["snippet"], 220), verified=h["verified"],
                          status=h["status"], label=freshness.label(project, h, cache=cache)))
+        big = answer.size(h, pages)
+        if big:
+            rows[-1]["tokens"] = big
         if h.get("see"):
             see = h["see"]
             rows[-1]["see"] = dict(path=project.show(see["path"]), line=see["loc"], title=see["title"], section=see["section"])
@@ -74,13 +79,14 @@ def find(out, project, store, q, kinds=None, limit=8, track=True):
                 cited[h["path"]] = cites.summary(store, project, h["path"])
             if cited[h["path"]] and not any(r.get("cited_by") for r in rows if r["path"] == rows[-1]["path"]):
                 rows[-1]["cited_by"] = cited[h["path"]]
+    store.done()
+    if text:
+        rows[0].update(text=text, whole="page" if page_whole else "section")
     out.set(query=q, hits=rows)
     if exact is not None:
         out.set(exact=exact)
     if track:
-        from memcrumbs import suggest_gaps                 # opt-in, local: a lookup the wiki could not answer
-        if suggest_gaps.enabled(project) and suggest_gaps.unanswered(hits, suggest_gaps.floor(project)):
-            suggest_gaps.log(project, q, len(rows))
+        extend.tell("lookup", project, q, hits, len(rows))
     out.hint("memcrumbs page <name> \"<section>\" · find -n %d" % (limit * 2))
     if not rows:
         out("no hits for %r: the error text is not recorded, so the failure is new" % q if exact is False else
@@ -89,10 +95,18 @@ def find(out, project, store, q, kinds=None, limit=8, track=True):
     if exact is False:
         out(NOT_RECORDED)
     for r in rows:
+        if page_whole and r is not rows[0] and r["path"] == rows[0]["path"]:
+            continue                            # it stands in the page above
         head = r["title"] + (" › " + r["section"] if r["section"] else "")
-        out("[%s] %s — %s:%s%s" % (LABEL.get(r["kind"], r["kind"][:4]), clip(head, 90), r["path"], r["line"],
-                                   " · " + r["label"] if r["label"] else ""))
-        if r["snippet"]:
+        out("[%s] %s — %s:%s%s%s" % (LABEL.get(r["kind"], r["kind"][:4]), clip(head, 90), r["path"], r["line"],
+                                     " · " + r["label"] if r["label"] else "",
+                                     " · whole page:" if r.get("whole") == "page" else
+                                     " · ~{:,} tokens".format(r["tokens"]) if r.get("tokens") else ""))
+        if r.get("text"):
+            out(r["text"])
+        elif text and is_clear:                 # the answer stands above: the others take a line each
+            continue
+        elif r["snippet"]:
             out("       " + r["snippet"])
         if r.get("see"):
             see = r["see"]
@@ -100,12 +114,16 @@ def find(out, project, store, q, kinds=None, limit=8, track=True):
                                             see["path"], see["line"]))
         if r.get("cited_by"):
             out("       cited by: %s · memcrumbs about %s" % (r["cited_by"], shq(Path(r["path"]).name)))
-    top = rows[0]
+    top, more = rows[0], "more: -n %d" % (limit * 2) if len(rows) >= limit else ""
+    if text:                                    # read already
+        if more:
+            out(more)
+        return
     if top["kind"] == "code":
         nxt = "memcrumbs sym %s --body" % top["section"] if top["section"] else "Read %s from line %s" % (top["path"], top["line"])
     else:
         nxt = "memcrumbs page %s%s" % (shq(Path(top["path"]).stem), " " + shq(top["section"]) if top["section"] else "")
-    out("read: %s%s" % (nxt, " · more: -n %d" % (limit * 2) if len(rows) >= limit else ""))
+    out("read: %s%s" % (nxt, " · " + more if more else ""))
 
 
 def _resolve_page(project, store, name):
@@ -129,21 +147,21 @@ def _resolve_page(project, store, name):
 
 def page(out, project, store, name, section=None, full=False, max_lines=160):
     p = _resolve_page(project, store, name)
+    if store:
+        store.done()
     if not p:
         out("no page %r — try: memcrumbs find %s" % (name, name))
         return
     if project.blocked(p):
         out("refused: %s matches [security] never_index" % posix(p))
         return
-    from memcrumbs import facts
     text = facts.substitute(project, read_text(p))          # {{fact:key}} prints today's value
     meta, body, fm = markdown.frontmatter(text)
     lines = split_lines(body)
     shown = project.rel(p)
     if shown.startswith("wiki/"):
         usage.record_hits(project, [shown])
-        from memcrumbs import suggest_gaps
-        suggest_gaps.read(project)
+        extend.tell("read", project)
     hit = dict(kind="wiki", path=str(p), verified=str(meta.get("verified") or ""), status=str(meta.get("status") or ""),
                flags=" ".join(instruction_like(text)))
     lab = freshness.label(project, hit, sources=True)
@@ -206,6 +224,7 @@ def about(out, project, store, path, full=False, limit=5):
     """What the wiki records about a file: decisions with their verdicts, incidents, gotchas and pages that
     cite it in `sources:` or in their text, verdicts first."""
     hits = cites.about(store, project, path)
+    store.done()
     out.list_key = "cited_by"
     rows = [dict(kind=h["what"], path=project.rel(h["path"]), line=h["loc"], title=h["title"], section=h["section"],
                  status=h["status"], match="path" if h["exact"] else "name") for h in hits]
@@ -269,6 +288,7 @@ def outline(out, path, kinds=None, grep=None, depth=9, blocked=None, cited=None)
 
 def sym(out, project, store, name, path_like=None, body=False, limit=10, max_lines=150):
     rows = store.symbols(name, limit=limit, path_like=path_like)
+    store.done()
     out.list_key = "symbols"
     if not rows:
         out("no symbol %r (index has code under: %s)" % (name, ", ".join(posix(r) for r in project.repos) or "no repos"))

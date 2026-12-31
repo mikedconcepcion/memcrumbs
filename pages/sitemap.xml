@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://mikedconcepcion.github.io/memcrumbs/</loc><lastmod>2026-10-13</lastmod></url>
-  <url><loc>https://mikedconcepcion.github.io/memcrumbs/llms.txt</loc><lastmod>2026-10-13</lastmod></url>
+<url><loc>https://mikedconcepcion.github.io/memcrumbs/</loc><lastmod>2026-12-31</lastmod></url>
+<url><loc>https://mikedconcepcion.github.io/memcrumbs/docs/setup/</loc><lastmod>2026-12-31</lastmod></url>
+<url><loc>https://mikedconcepcion.github.io/memcrumbs/docs/writing/</loc><lastmod>2026-12-31</lastmod></url>
+<url><loc>https://mikedconcepcion.github.io/memcrumbs/docs/sharing/</loc><lastmod>2026-12-31</lastmod></url>
+<url><loc>https://mikedconcepcion.github.io/memcrumbs/docs/cli/</loc><lastmod>2026-12-31</lastmod></url>
+<url><loc>https://mikedconcepcion.github.io/memcrumbs/docs/config/</loc><lastmod>2026-12-31</lastmod></url>
+<url><loc>https://mikedconcepcion.github.io/memcrumbs/docs/plugins/</loc><lastmod>2026-12-31</lastmod></url>
+<url><loc>https://mikedconcepcion.github.io/memcrumbs/docs/measured/</loc><lastmod>2026-12-31</lastmod></url>
+<url><loc>https://mikedconcepcion.github.io/memcrumbs/docs/security/</loc><lastmod>2026-12-31</lastmod></url>
+<url><loc>https://mikedconcepcion.github.io/memcrumbs/docs/changelog/</loc><lastmod>2026-12-31</lastmod></url>
 </urlset>

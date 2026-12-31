@@ -28,9 +28,12 @@ OLD_SKILLS = {"sha256:833110da09379bbaf379f3964563cc7d5253feff2b1bb1fad9dc2b71a6
               "sha256:e5b8c3db45712581e73218b350bdc96fa2c368103759356be9e64ac1bdd88fb5",     # 0.2.0.dev6-0.3.0
               "sha256:8cb7413b7ba4f39d2f4c78b85b35a891f6008df45b8d7dda47035db5a922873c",     # 0.4.0-0.4.2
               "sha256:84a8a28e9a672f52ce11d4fce87358fb7172ae45a2de24a494ff27ff595674b6",     # 0.4.3.dev0
-              "sha256:fc652b01ea2919881bd8c14b1d1b1552a8be9aa5641672a8f9662f23b6cb9a22"}     # 0.5.0-0.5.1
+              "sha256:fc652b01ea2919881bd8c14b1d1b1552a8be9aa5641672a8f9662f23b6cb9a22",     # 0.5.0-0.5.1
+              "sha256:9fe59b342abc64e6392ed2d079d6f8d5e0cddfc059ddb595dc35efd7ba0bca5e",     # 0.5.2-0.5.3
+              "sha256:f590c1b70f4fd6af2defcc15c375d5f3146e71bf13c1311dc77fafde3990b7de"}     # 0.5.4
 OLD_REVIEW_SKILLS = {"sha256:217330c6278dd0d069d268ef1dbd7510de02cc5c5833ffec2be0a319b675ef65",   # 0.4.3.dev0
-                     "sha256:d19c9bd5a52e5cd1d4daecba5fca9a111f1f6d9a1fe0e362bbdcf53ba611d2b7"}   # 0.4.3.dev0
+                     "sha256:d19c9bd5a52e5cd1d4daecba5fca9a111f1f6d9a1fe0e362bbdcf53ba611d2b7",   # 0.4.3.dev0
+                     "sha256:c6fb0b33b0a4ec3f47f7e35d46a60063ad10f765885579305a7d7a20f52f625b"}   # 0.5.0-0.5.4
 SKILLS = (("memcrumbs", "skill.md"), ("memcrumbs-review", "skill_review.md"))
 BLOCKS = {"claude": ("CLAUDE.md", "claude", "claude_block.md"), "agents": ("AGENTS.md", "agents", "agents_block.md")}
 hook_command = cs.hook_command                       # kept importable from here
@@ -41,6 +44,15 @@ def _tpl(tpl_name, **kw):
     for k, v in kw.items():
         t = t.replace("{%s}" % k, str(v))
     return t
+
+
+def _wiki(project, repo):
+    """Where the wiki is, as every computer can read it: a shared one is not in the same place on each."""
+    if not project.shared:
+        return "`%s`" % posix(project.wiki)
+    if repo in project.wiki.parents:
+        return "`%s`" % posix(project.wiki.relative_to(repo))
+    return "the folder that `memcrumbs -p %s status` names" % project.name
 
 
 def _change(path, new, info, what, empty=False, allow=None, ask=None):
@@ -148,7 +160,7 @@ def plan(project, repo, targets=("claude",), remove=False, user_skill=False, all
     inserted, asked = ((state or {}).get("allow") or {}), ((state or {}).get("ask") or {})
     for t in targets:
         fname, block, tpl = BLOCKS[t]
-        body = _tpl(tpl, name=project.name, wiki=posix(project.wiki)).strip()
+        body = _tpl(tpl, name=project.name, wiki=_wiki(project, repo)).strip()
         changes.append(_md(project, repo / fname, block, body, remove))
         if t == "claude":
             sp = repo / ".claude" / "settings.json"

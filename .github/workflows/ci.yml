@@ -37,7 +37,7 @@ jobs:
         run: memcrumbs scan .
       - name: recall gate on the public bench
         run: |
-          export MEMCRUMBS_PROJECTS=bench
+          export MEMCRUMBS_PROJECTS=bench MEMCRUMBS_ALLOW_PLUGINS=1      # the sample project's own two plugins
           memcrumbs -p kiln index --full
           memcrumbs -p kiln bench bench/questions.toml --min-recall3 0.90
           memcrumbs -p kiln bench bench/holdout.toml
@@ -79,6 +79,33 @@ jobs:
         with:
           name: perf-${{ matrix.os }}
           path: perf-${{ matrix.os }}.json
+
+  engine:
+    name: the index kept by CuttleSearch (${{ matrix.os }})
+    if: github.repository == 'mikedconcepcion/memcrumbs'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - name: the whole suite with the program that the packages carry
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then s=windows-x64; e=.exe; else s=linux-x64; e=; fi
+          python scripts/programs.py programs-here $s
+          export MEMCRUMBS_CUTTLE="$(python -c 'import os,sys; print(os.path.abspath(sys.argv[1]))' programs-here/$s/cuttlesearch-host$e)"
+          export MEMCRUMBS_ENGINE=cuttle
+          python -m unittest discover -s tests
 
   package:
     name: build and scan sdist + wheel

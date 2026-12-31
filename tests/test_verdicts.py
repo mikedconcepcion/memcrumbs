@@ -1,7 +1,7 @@
 """One-hop pointers, real verdict shapes, and honest output right after an upgrade."""
 import json
-import sqlite3
 
+import index_tools
 from memcrumbs import project as proj
 from memcrumbs.verdicts import row_status, row_verdicts, section_verdict, verdict_columns
 from memcrumbs.markdown import headings
@@ -96,10 +96,7 @@ class VerdictShapes(ProjectCase):
 class Upgrade(ProjectCase):
     def test_header_and_doctor_after_a_schema_upgrade(self):
         p = proj.resolve("t")
-        p.data.mkdir(parents=True, exist_ok=True)
-        db = sqlite3.connect(str(p.index_path))
-        db.executescript("CREATE TABLE files(path TEXT PRIMARY KEY, source TEXT, mtime REAL); PRAGMA user_version = 1;")
-        db.close()
+        index_tools.make_old(p)
         out = run(["-p", "t", "status", "--hook"])[1]
         self.assertIn("index builds on the first lookup", out)
         self.assertNotIn("0 docs", out)

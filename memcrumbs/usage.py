@@ -106,3 +106,14 @@ def record_hits(project, rel_paths):
         writeset.write_text(project, p, json.dumps(counts, sort_keys=True) + "\n")
     except Exception:
         pass
+
+
+def report(out, project):
+    """`stats --usage`."""
+    rows = summary(project)
+    out.set(usage=rows)
+    out("usage (tokens est. chars/4): cmd n p50 p95 max · truncated% · p95 ms · no-result%")
+    for cmd, r in rows.items():
+        out("  %-10s %5d %5d %5d %5d · %5.1f%% · %6.1f · %s" % (
+            cmd, r["n"], r["p50_tokens"], r["p95_tokens"], r["max_tokens"], r["truncated_pct"],
+            r["p95_ms"], "%.1f%%" % r["zero_results_pct"] if "zero_results_pct" in r else "-"))

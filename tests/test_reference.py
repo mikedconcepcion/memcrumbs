@@ -6,7 +6,9 @@ import subprocess
 from pathlib import Path
 from unittest import mock
 
-from memcrumbs import project as proj, reference, reflect, setup_repo, transcripts
+from memcrumbs import project as proj
+from memcrumbs.extras import reference, reflect, transcripts
+from memcrumbs.output import Out
 from test_cli import ProjectCase, run
 
 
@@ -33,10 +35,12 @@ class Reference(ProjectCase):
 
     def test_asked_once_after_init_and_never_again_once_answered(self):
         lines = self.init_lines()
-        self.assertTrue(lines[-2].startswith("development reference (optional, asked once per machine)"), lines)
+        self.assertTrue(lines[-2].startswith("how the owner wants work done is not set on this computer. Ask them"), lines)
+        for answer in ("set default", "set PATH", "skip"):                       # an agent gets the command for each
+            self.assertIn("memcrumbs reference " + answer, lines[-2])
         self.assertTrue(lines[-1].startswith("next:"), lines)
         run(["reference", "skip"])
-        self.assertFalse(any("development reference" in ln for ln in self.init_lines()))
+        self.assertFalse(any("how the owner wants work done" in ln for ln in self.init_lines()))
         self.assertFalse(self.skill.exists())
 
     def test_a_starter_is_copied_once_and_stays_the_users(self):
@@ -85,14 +89,53 @@ class Reference(ProjectCase):
         self.assertIn("your reference", run(["-p", "t", "status"])[1])           # the session header shows it
         self.assertNotIn("your reference", run(["-p", "t", "status"])[1])        # and not again this week
 
-    def test_the_question_in_a_terminal(self):
-        answers = iter(["3", "y"])
-        out = setup_repo.Collect()
-        with mock.patch("builtins.input", lambda *a: next(answers)), mock.patch("builtins.print"):
+    def ask(self, *answers):
+        """The question after `init`, answered: the state it leaves, what was said, the inputs left over."""
+        reference.save({})
+        left, out = list(answers), Out("init")
+
+        def answer(*_):
+            if not left:
+                raise EOFError
+            return left.pop(0)
+        with mock.patch("builtins.input", answer), mock.patch("builtins.print"):
             reference.after_init(out, True)
-        st = reference.load()
-        self.assertEqual((st["answer"], st["starter"], st["reflect"]), ("starter", "agile", True))
-        self.assertTrue(self.skill.exists())
+        return reference.load(), "\n".join(out.lines), left
+
+    def test_enter_takes_the_default_page(self):
+        st, said, _ = self.ask("")
+        self.assertEqual((st["answer"], st["starter"], bool(st.get("reflect"))), ("starter", "default", False))
+        page = self.projects / "_reference" / "default.md"
+        self.assertIn("the default page, copied to", said)
+        self.assertIn("`default.md`", self.skill.read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(reference.principles(page.parent)), 10)       # the weekly line has what to pick from
+        for words in reference.SIGNAL_WORDS.values():                             # and one for each thing the counts show
+            self.assertTrue(any(w in ln.lower() for ln in reference.principles(page.parent) for w in words), words)
+
+    def test_the_other_answers(self):
+        mine = Path(self.tmp.name) / "mine"
+        mine.mkdir()
+        (mine / "README.md").write_text("- Small steps, always tested.\n", encoding="utf-8")
+        self.assertEqual(self.ask("2", str(mine))[0]["folder"], mine.resolve().as_posix())
+        self.assertEqual(self.ask("2", "")[0]["starter"], "default")               # no folder after all
+        self.assertEqual(self.ask("3")[0]["starter"], "agile")
+        self.assertEqual(self.ask("4")[0]["starter"], "lean")
+        self.assertEqual(self.ask("5")[0]["answer"], "skip")                       # none is somebody's choice
+        self.assertEqual(self.ask("9", "yes", "3", "extra")[0]["starter"], "agile")   # a slip is asked again
+        self.assertEqual(self.ask("9", "yes", "3", "extra")[2], ["extra"])            # and nothing after the answer
+        st, said, _ = self.ask("2", str(mine / "nowhere"))
+        self.assertIn("is not a folder with markdown files", said)
+        self.assertEqual(st, {})                                                   # not answered: asked again next time
+        self.assertEqual(self.ask()[0], {})                                        # no input at all: the same
+
+    def test_another_page_takes_the_place_of_the_one_before(self):
+        run(["reference", "set", "agile"])
+        run(["reference", "set", "default"])
+        folder = self.projects / "_reference"
+        (folder / "team.md").write_text("- We review each other's work on Mondays.\n", encoding="utf-8")
+        self.assertEqual(reference.files(folder), ["default.md", "team.md"])       # the user's own page counts too
+        self.assertTrue((folder / "agile.md").exists())
+
 
     def test_setting_it_is_the_owners_decision_in_claude_code(self):
         import sys

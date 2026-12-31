@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Writing good crumbs | memcrumbs</title>
+<meta name="description" content="How to write rules, decisions, incidents and runbooks that an agent finds, and that say when they were last true.">
+<meta name="keywords" content="coding agent memory, project memory, Claude Code memory, CLAUDE.md, AGENTS.md, agent context, project wiki, architecture decision records, runbooks, incident reviews, stale documentation, token use, local-first, CuttleSearch">
+<meta name="author" content="mikedconcepcion">
+<link rel="canonical" href="https://mikedconcepcion.github.io/memcrumbs/docs/writing/">
+<link rel="alternate" type="text/markdown" href="../../docs/writing.md" title="This page in Markdown">
+<link rel="sitemap" type="application/xml" href="../../sitemap.xml">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../style.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="memcrumbs">
+<meta property="og:title" content="Writing good crumbs | memcrumbs">
+<meta property="og:description" content="How to write rules, decisions, incidents and runbooks that an agent finds, and that say when they were last true.">
+<meta property="og:url" content="https://mikedconcepcion.github.io/memcrumbs/docs/writing/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Writing good crumbs | memcrumbs">
+<meta name="twitter:description" content="How to write rules, decisions, incidents and runbooks that an agent finds, and that say when they were last true.">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://mikedconcepcion.github.io/memcrumbs/#authors",
+   "name": "mikedconcepcion",
+   "url": "https://github.com/mikedconcepcion"
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "memcrumbs",
+     "item": "https://mikedconcepcion.github.io/memcrumbs/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Writing good crumbs",
+     "item": "https://mikedconcepcion.github.io/memcrumbs/docs/writing/"
+    }
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "headline": "Writing good crumbs",
+   "description": "How to write rules, decisions, incidents and runbooks that an agent finds, and that say when they were last true.",
+   "url": "https://mikedconcepcion.github.io/memcrumbs/docs/writing/",
+   "mainEntityOfPage": "https://mikedconcepcion.github.io/memcrumbs/docs/writing/",
+   "dateModified": "2026-12-31",
+   "inLanguage": "en",
+   "author": {
+    "@id": "https://mikedconcepcion.github.io/memcrumbs/#authors"
+   },
+   "about": {
+    "@id": "https://mikedconcepcion.github.io/memcrumbs/#memcrumbs"
+   },
+   "license": "https://www.apache.org/licenses/LICENSE-2.0"
+  }
+ ]
+}
+</script>
+</head>
+<body class="doc">
+<a class="skip" href="#main">Skip to the text</a>
+<header class="top">
+<a class="brand" href="../.././"><img src="../../icon.svg" alt="" width="26" height="26">memcrumbs</a>
+<nav aria-label="Main">
+<a href="../../docs/setup/">Set up</a>
+<a href="../../docs/cli/">Commands</a>
+<a href="../../docs/measured/">Measured</a>
+<a href="https://github.com/mikedconcepcion/memcrumbs">GitHub</a>
+</nav>
+</header>
+
+<div class="frame">
+<nav class="side" aria-label="All pages"><h2>Use it</h2><ul><li><a href="../../docs/setup/">Setting up</a></li><li><a href="../../docs/writing/" aria-current="page">Writing good crumbs</a></li><li><a href="../../docs/sharing/">Sharing a wiki</a></li></ul><h2>Look it up</h2><ul><li><a href="../../docs/cli/">Every command</a></li><li><a href="../../docs/config/">Settings</a></li><li><a href="../../docs/plugins/">Plugins</a></li></ul><h2>Decide</h2><ul><li><a href="../../docs/measured/">What we measured</a></li><li><a href="../../docs/security/">Security</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul></nav>
+<main id="main">
+<p class="copy"><a href="../../docs/writing.md">This page in Markdown</a></p>
+<details class="toc"><summary>On this page</summary><ul><li><a href="#a-page">A page</a></li><li><a href="#what-every-session-reads">What every session reads</a></li><li><a href="#decisions-also-the-ones-against">Decisions, also the ones against</a></li><li><a href="#when-something-broke">When something broke</a></li><li><a href="#a-value-that-changes">A value that changes</a></li><li><a href="#links">Links</a></li><li><a href="#read-what-your-agent-wrote">Read what your agent wrote</a></li><li><a href="#keep-it-true">Keep it true</a></li></ul></details>
+<h1 id="writing-good-crumbs">Writing good crumbs</h1>
+<p>On 14 March, at 06:12, the program that watches the kiln in our invented pottery studio stopped answering in the middle of a
+firing. It had done so three days earlier and somebody had called it a crash. The cause was a setting of Windows that ends
+any task after 72 hours. The page they wrote names that cause, and its symptom reads "stops answering every third day and
+nothing is logged", because that is what the next person will see, and what they will type.</p>
+<p>That is a good crumb. It holds one fact somebody needs in order to act, in the words they would use to look for it, with the
+place it came from and the day it was last true.</p>
+<h2 id="a-page">A page</h2>
+<p><strong>Keep to one topic a page</strong>, under 300 lines or so. Split by what people ask and not by how the code is laid out: "deploy
+the booking app" and "roll back the booking app" are two pages, even if one script does both.</p>
+<p>The top of the file is what a search weighs most:</p>
+<pre><code class="language-yaml">---
+title: Roll back the booking app
+summary: How to go back to the last working release in under a minute.
+verified: 2026-10-08
+sources: [ops/Deploy-Booking.ps1]
+aliases: [undo a release]
+---
+</code></pre>
+<ul>
+<li><strong><code>title</code> and <code>summary</code></strong> say what the page is for, not only what it is about.</li>
+<li><strong><code>verified</code></strong> is the day somebody checked the facts against the real thing. Editing the page is not checking it. After a
+  check, run <code>memcrumbs verify &lt;page&gt;</code>.</li>
+<li><strong><code>sources</code></strong> lists the files the facts come from. When one of them changes after <code>verified</code>, every answer from the page
+  says <code>SRC-CHANGED</code>.</li>
+<li><strong><code>aliases</code></strong> holds other words people use for it, such as <code>furnace</code> for the kiln. Take only real ones, because a heap of
+  keywords makes every search worse. Words that hold for the whole project go into <code>[search] synonyms</code>.</li>
+</ul>
+<p><strong>A search lands on a heading</strong>, and the answer is often that one section, printed whole. So let a heading say what is under
+it ("Where the key lives"), and let the section make sense without the one before.</p>
+<p>A page of steps goes into <code>runbooks/</code>, or gets <code>kind: runbook</code>, and then a question that begins with "how do I" finds it
+first. Give it what must be true before you start, the steps, how to see that it worked, and the way back, or "Rollback:
+none" if there is no way back. With <code>destructive: true</code> its answers say that the steps can't be undone.</p>
+<p><strong>Never write a password or a key.</strong> Write where it is kept.</p>
+<h2 id="what-every-session-reads">What every session reads</h2>
+<p>Three lists are read at the start of every session, so each line in them is paid for every time:</p>
+<ul>
+<li><code>rules.md</code>, under <code>## Top</code>: what always holds, one line each, such as "ask the owner before deploying to web-srv";</li>
+<li><code>index.md</code>, under <code>## Map</code>: what is where, on one screen;</li>
+<li><code>gotchas.md</code>, under <code>## Top</code>: traps that are cheap to say and dear to find out again, the dearest first, each with a
+  link to its page.</li>
+</ul>
+<h2 id="decisions-also-the-ones-against">Decisions, also the ones against</h2>
+<p>A rejected idea is worth writing down more than an accepted one, because the code shows what you did and never what you
+decided not to do.</p>
+<pre><code class="language-bash">memcrumbs decision &quot;Move bookings to Postgres&quot; --status rejected --why &quot;one writer, and SQLite is enough&quot; \
+  --considered &quot;Postgres; SQLite&quot; --evidence &quot;a write takes 12 ms, 40 on Postgres (load test, 2026-02-08)&quot; \
+  --revisit-if &quot;more than one writer&quot;
+</code></pre>
+<p>The evidence is what lets somebody argue with the verdict later, and <code>check</code> asks for it on every idea you rejected or
+parked.</p>
+<p>In a long log of experiments, put the verdict into the heading ("## Read-through cache — REJECTED"), or on a line
+<code>Verdict: rejected</code> under it, or in a table column of its own named Verdict, Status or Outcome. A lookup then shows it
+as the status of the hit, and <code>find "cache" status:rejected</code> finds it.</p>
+<h2 id="when-something-broke">When something broke</h2>
+<pre><code class="language-bash">memcrumbs incident &quot;Double charge on retry&quot; --symptom &quot;a customer sees two charges&quot; --cause &quot;…&quot; --fix &quot;…&quot; --guard &quot;…&quot;
+</code></pre>
+<p><code>--symptom</code> is what somebody sees first, in their words. If it can happen again, add the trap to <code>gotchas.md</code> as well.</p>
+<h2 id="a-value-that-changes">A value that changes</h2>
+<p>A version, a port or a host name belongs in one place, <code>wiki/facts.md</code>:</p>
+<pre><code class="language-markdown">| key | value | about | source | verified |
+|---|---|---|---|---|
+| booking_version | 3.4.1 | live booking version; booking app version | repo/booking/__init__.py | 2026-10-08 |
+</code></pre>
+<p>Elsewhere write <code>{{fact:booking_version}}</code>, and <code>memcrumbs page</code> prints today's value there. If the value stands in a file,
+<a href="../../docs/config/#memcrumbstoml">bind it</a> and it is read from that file at each lookup. Under <code>about</code> write it the way people ask
+for it, in several forms, because a question about "the live version" finds the fact only when a phrase like that is there.</p>
+<p><code>check</code> then warns about a page that still states an older value. It leaves the past alone: dated lines, journals,
+incidents, decisions and sections called History.</p>
+<h2 id="links">Links</h2>
+<p><code>[[payments]]</code> links to a page by its name. Say before the link what it answers: with "changing the gain without a restart:
+[[live-tuning]]" on a page, a lookup that lands on this line shows the other page under it.</p>
+<p>When a page is replaced, don't delete it. <code>memcrumbs supersede old-page --by new-page</code> leaves it to be found, below the new
+one, with <code>SUPERSEDED</code> on every answer.</p>
+<h2 id="read-what-your-agent-wrote">Read what your agent wrote</h2>
+<p>An agent writes most of a wiki, and it can be wrong with a straight face. So its pages say <code>UNREVIEWED</code> until a person has
+looked at them, and a new rule or trap reaches no other session before your yes. In Claude Code type <code>/memcrumbs-review</code> and
+it shows you each of them, or use <a href="../../docs/cli/#review"><code>memcrumbs review</code></a> in your own terminal. Who approved what, and when, is
+kept in <code>wiki/.review.json</code>; keep that file with the wiki, because without it nothing counts as approved.</p>
+<p>If a page looks planted, <code>memcrumbs quarantine &lt;page&gt;</code> keeps it on disk and out of every answer until you lift it.
+Text pasted from a vendor's manual or a ticket is the usual way such orders to an agent get in, so quote the lines you
+need and leave the rest.</p>
+<h2 id="keep-it-true">Keep it true</h2>
+<ul>
+<li><code>memcrumbs log "deployed booking 3.4.1 to web-srv"</code> leaves a dated line, once for each thing that happened and not after
+  every step.</li>
+<li><code>memcrumbs check</code> after editing finds secrets, broken links, pages that grew too long and pages nobody has checked for a
+  while.</li>
+<li><code>memcrumbs suggest</code> offers repairs it can find by itself, such as two pages that say the same or questions the wiki keeps
+  failing to answer. <a href="../../docs/cli/#suggest">Each offer</a> shows its reason and its change, and nothing happens without your yes.</li>
+</ul>
+
+</main>
+</div>
+<footer>
+<p>memcrumbs 0.6.0, open source under Apache-2.0. Page of 2026-12-31.</p>
+<p><a href="../../llms.txt">llms.txt</a> <a href="../../llms-full.txt">llms-full.txt</a>
+<a href="../../sitemap.xml">sitemap.xml</a> <a href="https://github.com/mikedconcepcion/memcrumbs">Source</a>
+<a href="https://pypi.org/project/memcrumbs/">PyPI</a></p>
+</footer>
+</body>
+</html>

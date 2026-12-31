@@ -31,11 +31,15 @@ check, a runbook read again and again.
 **3. Quarantined pages** (listed by `memcrumbs review`): show the page (`memcrumbs page <name> --full`). On the
 owner's yes: `memcrumbs quarantine --lift <name>`.
 
-**4. The refresh budget**, when the owner wants pages refreshed: `memcrumbs plan` lists candidates with token
+**4. Plugins that wait** (the header or `memcrumbs plugins` names them): code in the project's folder that has no yes on
+this computer, or that changed since. Show the owner the files, whole, and say in a few words what they do. On the
+owner's yes: `memcrumbs plugins --allow <name>`.
+
+**5. The refresh budget**, when the owner wants pages refreshed: `memcrumbs plan` lists candidates with token
 estimates. The owner picks: `memcrumbs plan --approve <page,page> --budget <tokens>`.
 
 **Nothing waits and the wiki is new** (the header says rules and gotchas are empty): offer the first-run draft. On
-the owner's yes, draft the lines as the memcrumbs skill's First run says (only what CLAUDE.md, the README and the
+the owner's yes, draft the lines as `memcrumbs guide start` says (only what CLAUDE.md, the README and the
 code support), then go back to step 1 with them.
 
 In a worktree or a copy of the repo, add `-p NAME` right after `memcrumbs` (the name is in the memcrumbs block of

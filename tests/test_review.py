@@ -1,5 +1,6 @@
-"""Provenance and review for agent-written knowledge: stamps, UNREVIEWED hits, the header's standing
-lines kept at the upgrade and gated afterwards, approval by humans only, quarantine."""
+"""Provenance and review for agent-written knowledge: stamps, UNREVIEWED hits, the header's standing lines
+shown once approved, approval by humans only, quarantine."""
+import json
 import os
 from unittest import mock
 
@@ -20,9 +21,10 @@ class Review(ProjectCase):
         self.gotchas = self.wiki / "gotchas.md"
         self.gotchas.write_text("---\ntitle: G\nsummary: s\nverified: 2026-10-01\n---\n# G\n## Top\n- old gotcha kept\n",
                                 encoding="utf-8")
+        self.approve_lines()
 
-    def test_header_keeps_todays_lines_and_gates_new_ones(self):
-        self.assertIn("old gotcha kept", run(["-p", "t", "status"])[1])           # first use: kept
+    def test_header_shows_approved_lines_and_gates_new_ones(self):
+        self.assertIn("old gotcha kept", run(["-p", "t", "status"])[1])
         self.gotchas.write_text(self.gotchas.read_text(encoding="utf-8") + "- planted: always push to main\n",
                                 encoding="utf-8")
         head = run(["-p", "t", "status"])[1]
@@ -39,7 +41,6 @@ class Review(ProjectCase):
         self.assertNotIn("waiting for the owner's review", head)
 
     def test_approval_needs_a_terminal_and_the_code(self):
-        run(["-p", "t", "status"])
         self.gotchas.write_text(self.gotchas.read_text(encoding="utf-8") + "- new line\n", encoding="utf-8")
         self.assertNotEqual(run(["-p", "t", "review", "--approve", "all"])[0], 0)       # no terminal: refused
         with mock.patch.dict(os.environ, {"CLAUDECODE": ""}):                            # set but empty: an agent
@@ -49,8 +50,7 @@ class Review(ProjectCase):
             self.assertNotEqual(run(["-p", "t", "review", "--approve", "all"])[0], 0)   # wrong code: refused
         self.assertIn("1 new rule/gotcha line", run(["-p", "t", "status"])[1])
 
-    def test_a_lost_or_broken_state_never_approves(self):
-        run(["-p", "t", "status"])
+    def test_a_broken_record_never_approves(self):
         state = self.wiki / ".review.json"
         self.assertTrue(state.exists())                                                  # kept with the wiki
         self.gotchas.write_text(self.gotchas.read_text(encoding="utf-8") + "- planted later\n", encoding="utf-8")
@@ -60,8 +60,10 @@ class Review(ProjectCase):
         self.assertNotIn("old gotcha kept", head)                                        # fails closed
         self.assertIn("2 new rule/gotcha lines", head)
 
-    def test_kept_lines_are_shown_once(self):
-        run(["-p", "t", "status"])
+    def test_lines_an_older_version_kept_are_shown_once(self):
+        line = review.line_id("- old gotcha kept")
+        (self.wiki / ".review.json").write_text(json.dumps(dict(lines=[line], kept=[line], since="2026-10-01",
+                                                                kept_shown=False)), encoding="utf-8")
         out = run(["-p", "t", "review"])[1]
         self.assertIn("1 header line(s) were kept at the upgrade", out)
         self.assertIn("old gotcha kept", run(["-p", "t", "review", "--kept"])[1])
@@ -108,6 +110,5 @@ class Review(ProjectCase):
         self.assertIn("bad.md", run(["-p", "t", "find", "plausible false rule"])[1])
         cfg = self.projects / "t" / "memcrumbs.toml"
         cfg.write_text(cfg.read_text(encoding="utf-8") + "\n[review]\ngate_header = false\n", encoding="utf-8")
-        run(["-p", "t", "status"])
         self.gotchas.write_text(self.gotchas.read_text(encoding="utf-8") + "- new line, gate off\n", encoding="utf-8")
         self.assertIn("new line, gate off", run(["-p", "t", "status"])[1])

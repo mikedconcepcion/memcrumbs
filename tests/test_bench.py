@@ -10,9 +10,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from memcrumbs import bench, cli, plugins, project as proj
+from memcrumbs import bench, cli, engines, plugins, project as proj
 from memcrumbs.output import Out
-from memcrumbs.store import Store
+import index_tools
 
 BENCH = Path(__file__).resolve().parents[1] / "bench"
 MIN_RECALL3 = 0.90                      # CI fails below this
@@ -49,7 +49,7 @@ class BenchCase(unittest.TestCase):
 
 class RecallGate(BenchCase):
     def recall(self, name):
-        st = Store(self.project.index_path)
+        st = engines.open_index(self.project)
         try:
             with contextlib.redirect_stdout(io.StringIO()):
                 out = Out("bench", None, self.project.redact)
@@ -64,7 +64,7 @@ class RecallGate(BenchCase):
         self.assertLessEqual(total["tokens_p95"], 600, total)          # find stays in the 300-600 token band
 
     def test_error_text_recorded_and_new(self):
-        st = Store(self.project.index_path)
+        st = engines.open_index(self.project)
         try:
             with contextlib.redirect_stdout(io.StringIO()):
                 out = Out("bench", None, self.project.redact)
@@ -105,7 +105,7 @@ class Leaks(BenchCase):
         outputs += [run(["-p", "kiln", "status"])[1], run(["-p", "kiln", "check", "--full"])[1],
                     run(["-p", "kiln", "log", "rotated smtp " + "pass" + "word=" + secrets[0]])[1]]
         blob = "\n".join(outputs)
-        index = (self.project.index_path).read_bytes()
+        index = index_tools.held_bytes(self.project)
         written = "".join(p.read_text(encoding="utf-8", errors="replace")
                           for p in (self.project.wiki / "journal").glob("*.md"))
         for s in secrets:
@@ -130,6 +130,7 @@ class ReferencePlugins(BenchCase):
             n = len((BENCH / "kiln" / "plugins" / name).read_text(encoding="utf-8").splitlines())
             self.assertLess(n, limit, name)
 
+    @mock.patch.dict(os.environ, {"MEMCRUMBS_ALLOW_PLUGINS": "1"})
     def test_they_work(self):
         api = plugins.load(self.project)
         self.assertEqual(api.errors, [])

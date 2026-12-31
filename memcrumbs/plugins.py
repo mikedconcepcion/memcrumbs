@@ -3,14 +3,15 @@
 A pack (memcrumbs.packs.X, or any distribution exposing the entry-point group `memcrumbs.packs`) or a project
 plugin (<project>/plugins/*.py) exposes `register(api)`. memcrumbs.toml lists them:
 `plugins = ["mypack", "mypkg.memcrumbs_pack", "plugins/myproject.py"]` (pack or entry-point name, module, file).
-A plugin that fails to load is reported by `status` and `check`; it never stops a command."""
+A plugin that fails to load is reported by `status` and `check`; it never stops a command. A plugin file, and a module
+that is not an installed package, runs only after a yes on this computer (plugin_trust.py)."""
 import importlib
 import importlib.util
 import os
 import sys
 from pathlib import Path
 
-from memcrumbs import markdown, outline, writeset
+from memcrumbs import markdown, outline, plugin_trust, writeset
 from memcrumbs.util import read_doc
 
 API_VERSION = 1
@@ -27,7 +28,8 @@ class Api:
         self.sections = []     # (name, fn(project) -> [lines], title): header section providers
         self.commands = {}     # name -> (setup(subparser), run(project, args), help)
         self.suggesters = {}   # kind -> fn(project, cheap_only=False) -> [suggest.Suggestion]
-        self.errors = []       # (plugin spec, error type) for plugins that failed to load
+        self.errors = []       # (plugin spec, error type) for plugins that failed to load or wait for a yes
+        self.waiting = []      # the specs among them that wait for the owner's yes on this computer
 
     def add_source(self, name, fn):
         self.sources[name] = fn
@@ -82,12 +84,10 @@ def _entry_point(name):
 def _import(project, spec):
     """`plugins/x.py` (a file), `pkg.module` (a module), or a bare pack name: memcrumbs.packs.NAME, then the
     entry point NAME in group memcrumbs.packs."""
+    plugin_trust.require(project, spec)
     if spec.endswith(".py"):
-        path = (project.dir / spec).resolve()
-        ms = importlib.util.spec_from_file_location("memcrumbs_plugin_" + Path(spec).stem, path)
-        mod = importlib.util.module_from_spec(ms)
-        ms.loader.exec_module(mod)
-        return mod
+        plugin_trust.own_cache()
+        return plugin_trust.run_file((project.dir / spec).resolve(), "memcrumbs_plugin_" + Path(spec).stem)
     if "." in spec:
         return importlib.import_module(spec)
     if importlib.util.find_spec("memcrumbs.packs." + spec):
@@ -105,6 +105,9 @@ def load(project):
             (mod if callable(mod) and not hasattr(mod, "register") else mod.register)(api)
         except KeyboardInterrupt:
             raise
+        except plugin_trust.Waiting as e:
+            api.waiting.append(spec)
+            api.errors.append((spec, str(e)))
         except BaseException as e:                     # SystemExit too: a plugin never ends the command
             api.errors.append((spec, "%s: %s" % (type(e).__name__, str(e)[:120])))
     return api

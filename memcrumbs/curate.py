@@ -1,11 +1,12 @@
 """Structured capture and curation, one deliberate command each:
 `decision` and `incident` capture a page with a status; `verify` bumps `verified:` after a re-check;
-`supersede` marks a page replaced. Edits touch only the named frontmatter lines."""
+`supersede` marks a page replaced; `rule` keeps a correction as a standing rule. Edits touch only the named lines."""
 import datetime as dt
 import re
 
-from memcrumbs import markdown, writeset
-from memcrumbs.util import read_doc
+from memcrumbs import freshness, identity, markdown, plan, review, writeset
+from memcrumbs.project import exact_page
+from memcrumbs.util import read_doc, split_lines
 
 DECISION_STATUSES = ("accepted", "rejected", "parked", "superseded")
 
@@ -24,8 +25,9 @@ def _new_page(out, project, folder, title, meta, sections):
     today = dt.date.today().isoformat()
     red = project.redact
     base = project.wiki / folder / ("%s-%s" % (today, slugify(title)))
-    from memcrumbs import review
-    meta = dict(meta, written_by=review.writer())          # provenance: an agent shell sets CLAUDECODE
+    meta = dict(meta, written_by=identity.writer())        # provenance: an agent shell sets CLAUDECODE
+    if identity.person():
+        meta["person"] = identity.person()
     fm = ["---", "title: %s" % _yaml(red(title))]
     fm += ["%s: %s" % (key, v if key in ("tags", "sources") else _yaml(red(v))) for key, v in meta.items()]
     fm += ["verified: %s" % today, "---", "# %s" % red(title), ""]
@@ -67,19 +69,6 @@ def incident(out, project, title, cause="", fix="", tags=(), symptom="", guard="
     return _new_page(out, project, "incidents", title, meta, sections + ([("Where we got lucky", lucky)] if lucky else []))
 
 
-def exact_page(project, name):
-    """A write needs one unambiguous page: a wiki-relative path, or a file name that only one page has."""
-    rel = name[5:] if name.startswith("wiki/") else name
-    cand = project.wiki / (rel if rel.endswith(".md") else rel + ".md")
-    if cand.exists():
-        return cand
-    hits = [p for p in project.wiki_pages() if p.stem.lower() == name.lower().removesuffix(".md")]
-    if len(hits) == 1:
-        return hits[0]
-    raise SystemExit("memcrumbs: %s page %r%s" % ("ambiguous" if hits else "no", name,
-                                                 (": " + ", ".join(project.rel(h) for h in hits)) if hits else ""))
-
-
 def _edit_frontmatter(out, project, name, updates, verb):
     p = exact_page(project, name)
     text, info = read_doc(p)
@@ -107,14 +96,61 @@ def supersede(out, project, name, by=None):
 
 def verify(out, project, name, date=None):
     date = date or dt.date.today().isoformat()
-    from memcrumbs import freshness, review
     if freshness.parse_date(date) is None:
         raise SystemExit("memcrumbs: --date %s is not a real YYYY-MM-DD date, or is in the future" % date)
-    updates = {"verified": date}
+    updates = {"verified": date, "verified_by": identity.signed()}
     meta = markdown.frontmatter(read_doc(exact_page(project, name))[0])[0]
     if review.writer() == "human" and review.interactive() and review.unreviewed_page(meta):
-        updates["reviewed"] = date                      # a human re-checked an agent-written page
+        updates.update(reviewed=date, reviewed_by=identity.person() or None)   # a human re-checked an agent's page
     _edit_frontmatter(out, project, name, updates, "verified")
-    from memcrumbs import plan
     if plan.mark_done(project, exact_page(project, name).stem):
         out("refresh plan: %s done (memcrumbs plan next for the next page)" % name)
+
+
+def rule_key(line):
+    """What a rule says, without its marks, links and case: two wordings of one line are one rule."""
+    return " ".join(re.sub(r"[^\w]+", " ", re.sub(r"\[\[[^\]]*\]\]", "", line.lower())).split())
+
+
+def with_rule(text, line):
+    """rules.md with the line added after the last one under ## Top."""
+    nl = "\r\n" if "\r\n" in text else "\n"
+    m = re.search(r"(?m)^##\s+Top\s*$", text)
+    if not m:
+        return text.rstrip("\r\n") + nl + nl + "## Top" + nl + nl + line + nl
+    end = text.find(nl, m.end())
+    rest = text[end + len(nl):] if end >= 0 else ""
+    lines = rest.split(nl)
+    i = 0
+    while i < len(lines) and (not lines[i].strip() or lines[i].lstrip().startswith(("-", "*"))):
+        i += 1                                     # after the section's last bullet
+    while i > 0 and not lines[i - 1].strip():
+        i -= 1
+    return text[:end + len(nl)] + nl.join(lines[:i] + [line] + lines[i:])
+
+
+def rule(out, project, text):
+    """`memcrumbs rule "<text>"`: a correction from the owner becomes a standing rule in rules.md ## Top. The agent
+    offers it and runs it on a yes; the line reaches the header after the owner's review."""
+    p = project.wiki / "rules.md"
+    text = " ".join(project.redact(text).split())
+    line = text if text.startswith(("- ", "* ")) else "- " + text
+    old, info = read_doc(p) if p.exists() else ("---\ntitle: Rules\nsummary: standing rules from the owner\n---\n# Rules\n",
+                                                (b"", "utf-8"))
+    if rule_key(line) in {rule_key(ln) for ln in old.splitlines()}:
+        out("already in %s" % project.rel(p))
+        return
+    new = with_rule(old, line)
+    writeset.write_text(project, p, new, info)
+    out.set(path=project.rel(p), line=line)
+    out("added to %s ## Top; it reaches the session header after the owner's review (skill: memcrumbs-review)"
+        % project.rel(p))
+    body = split_lines(markdown.frontmatter(new)[1])
+    span = markdown.section_span(body, "Top")
+    seg = [ln.strip() for ln in body[span[0] + 1:span[1]] if ln.strip()] if span else []
+    cap = int(project.cfg.get("status", {}).get("rules", 8))
+    at = seg.index(line.strip()) + 1 if line.strip() in seg else 0
+    if at > cap:                                       # past the cap it would only count in "… N more"
+        out.set(position=at, header_cap=cap)
+        out("note: it is line %d of ## Top and the header shows %d: move it up (or raise [status] rules) for it to "
+            "show in every session" % (at, cap))

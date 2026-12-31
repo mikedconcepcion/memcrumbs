@@ -2,13 +2,13 @@
 import contextlib
 import io
 import json
-import sqlite3
 import subprocess
 import sys
 import zipfile
 from pathlib import Path
 from unittest import mock
 
+import index_tools
 from memcrumbs import plugins, project as proj, wire
 from memcrumbs.output import Out
 from test_cli import ProjectCase, run
@@ -51,6 +51,7 @@ class V01Upgrade(ProjectCase):
         (pdir / "plugins").mkdir()
         (pdir / "plugins" / "old.py").write_text(V01_PLUGIN, encoding="utf-8")
         (pdir / "memcrumbs.toml").write_text('name = "t"\nplugins = ["plugins/old.py"]\n', encoding="utf-8")
+        self.allow_plugins()
         self.assertEqual(plugins.load(proj.resolve("t")).errors, [])
         run(["-p", "t", "index"])
         self.assertIn("quokka", run(["-p", "t", "find", "quokka"])[1])
@@ -92,12 +93,10 @@ class V01Upgrade(ProjectCase):
             cfg.write_text('name = "t"\nrepos = ["../../repo"]\nplugins = [%s]\n' % plugins_toml, encoding="utf-8")
 
         def index():                                     # an explicit index, past the 60 s throttle
-            db = sqlite3.connect(proj.resolve("t").index_path)
-            with db:
-                db.execute("UPDATE meta SET v = '0' WHERE k = 'refreshed'")
-            db.close()
+            index_tools.due(proj.resolve("t"))
             return run(["-p", "t", "index"])[1]
         config('"plugins/old.py"')
+        self.allow_plugins()
         run(["-p", "t", "index"])
         self.assertIn("quokka", run(["-p", "t", "find", "quokka"])[1])
         (pdir / "plugins" / "old.py").unlink()            # an upgrade that no longer ships the plugin

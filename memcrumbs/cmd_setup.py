@@ -59,6 +59,8 @@ def create(name, repos=(), title=None, code_exclude=(), docs=None, map_lines=Non
     for rel, text in files.items():
         with open(d / rel, "xb") as f:                 # never over an existing file
             f.write(text.encode("utf-8"))
+    from memcrumbs import project as proj, review
+    review.start(proj.Project(d / CONFIG_NAME))
     return d
 
 
@@ -71,3 +73,11 @@ def init(out, name, repos=(), title=None):
 
 def template(out):
     out((TPL / "page.md").read_text(encoding="utf-8"))
+
+
+GUIDES = ("wiki", "start", "labels", "more")
+
+
+def guide(out, topic):
+    """What the skill leaves out to stay short: printed when an agent needs it."""
+    out((TPL / ("guide_%s.md" % topic)).read_text(encoding="utf-8").rstrip())

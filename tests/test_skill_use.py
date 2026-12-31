@@ -5,14 +5,15 @@ import json
 from pathlib import Path
 from unittest import mock
 
-from memcrumbs import project as proj, skill_use, transcripts
+from memcrumbs import project as proj
+from memcrumbs.extras import skill_use, transcripts
 from test_cli import ProjectCase, run
 
 
 def skill(root, name):
     p = root / ".claude" / "skills" / name / "SKILL.md"
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text("---\nname: %s\ndescription: x\n---\n# %s\n" % (name, name), encoding="utf-8")
+    p.write_text("---\nname: %s\ndescription: x\n---\n# %s\n" % (name, name), encoding="utf-8", newline="\n")
 
 
 def transcript(folder, lines):
@@ -71,6 +72,30 @@ class SkillUse(ProjectCase):
         self.assertEqual(names.get("test-scan-and-push"), 1)
         self.assertEqual(names.get("my-own-habits"), 1)                     # used here: listed
         self.assertNotIn("clear", names)                                    # a built-in command is not a skill
+
+    def test_a_skill_put_back_after_every_summary_is_shown(self):
+        cfg = self.projects / "t" / "memcrumbs.toml"
+        cfg.write_text(cfg.read_text(encoding="utf-8") + "\n[suggest]\ntranscripts = true\n", encoding="utf-8")
+        day = lambda n: (dt.date.today() - dt.timedelta(days=n)).isoformat() + "T10:00:00Z"      # noqa: E731
+
+        def summary(when, *skills):
+            return {"type": "attachment", "timestamp": when, "sessionId": "s1", "attachment": {
+                "type": "invoked_skills", "skills": [{"name": n, "path": "x", "content": "PRIVATE " * k} for n, k in skills]}}
+        lines = [summary(day(40), ("audit", 9000)),                                    # before the 30 days
+                 summary(day(3), ("audit", 14000), ("rotate-key", 50)),                # 8 characters a word: 28,000 tokens
+                 summary(day(2), ("audit", 14000), ("rotate-key", 50)),
+                 dict(summary(day(1)), attachment={"type": "invoked_skills", "skills": "?"}),      # a form not known
+                 {"type": "attachment", "timestamp": day(1), "attachment": {"type": "hook_success", "content": "x"}}]
+        transcript(self.home / ".claude" / "projects" / transcripts.mangle(self.repo), lines)
+        text, rows = self.skills()
+        row = {r["name"]: r for r in rows}
+        self.assertEqual([row["audit"][k] for k in ("uses", "tokens", "back", "back_tokens")], [0, 28000, 2, 56000])
+        self.assertEqual([row["rotate-key"][k] for k in ("tokens", "back", "back_tokens")], [100, 2, 200])
+        self.assertEqual([row["test-scan-and-push"][k] for k in ("tokens", "back")], [17, 0])     # its file: 69 characters
+        self.assertIn("28,000 tokens, put back 2×", text)
+        self.assertIn("audit cost about 56,000 tokens in 30 days without a new use", text)
+        kept = (self.projects / "t" / ".memcrumbs" / "transcripts.json").read_text(encoding="utf-8")
+        self.assertNotIn("PRIVATE", kept)                                               # sizes only, never the text
 
     def test_the_page_keeps_its_own_text_and_is_refreshed(self):
         with mock.patch.object(Path, "home", return_value=self.home):

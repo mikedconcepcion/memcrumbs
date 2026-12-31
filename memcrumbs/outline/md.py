@@ -1,6 +1,6 @@
 """Markdown outliner: headings with the line range each one covers."""
 from memcrumbs.markdown import headings
-from memcrumbs.outline import register
+from memcrumbs.outline.registry import register
 from memcrumbs.util import split_lines
 
 

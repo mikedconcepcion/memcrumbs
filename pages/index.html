@@ -1,605 +1,303 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>memcrumbs: project memory for coding agents</title>
-<meta name="description" content="An open-source CLI that gives coding agents like Claude Code a project memory: a markdown wiki and a local index that answers in a few hundred tokens.">
-<meta name="keywords" content="coding agent memory, Claude Code, CLAUDE.md, AGENTS.md, project wiki, agent context, token efficiency, SQLite FTS5, BM25 search, code outline, architecture decision records, runbooks, incident postmortems, secret redaction, Claude Code skills, permission prompts, workflow automation, command-line tool, Python">
+<title>memcrumbs: project memory for coding agents that says when it may be wrong</title>
+<meta name="description" content="memcrumbs is an open-source tool that gives coding agents a memory of your project, with the source and age of each answer.">
+<meta name="keywords" content="coding agent memory, project memory, Claude Code memory, CLAUDE.md, AGENTS.md, agent context, project wiki, architecture decision records, runbooks, incident reviews, stale documentation, token use, local-first, CuttleSearch">
 <meta name="author" content="mikedconcepcion">
 <link rel="canonical" href="https://mikedconcepcion.github.io/memcrumbs/">
-<meta property="og:title" content="memcrumbs: project memory for coding agents">
-<meta property="og:description" content="An open-source CLI that gives coding agents like Claude Code a project memory: a markdown wiki and a local index that answers in a few hundred tokens.">
+<link rel="alternate" type="text/markdown" href="index.md" title="This page in Markdown">
+<link rel="sitemap" type="application/xml" href="sitemap.xml">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="style.css">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="memcrumbs">
+<meta property="og:title" content="memcrumbs: project memory for coding agents that says when it may be wrong">
+<meta property="og:description" content="memcrumbs is an open-source tool that gives coding agents a memory of your project, with the source and age of each answer.">
 <meta property="og:url" content="https://mikedconcepcion.github.io/memcrumbs/">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="memcrumbs: project memory for coding agents">
-<meta name="twitter:description" content="An open-source CLI that gives coding agents like Claude Code a project memory: a markdown wiki and a local index that answers in a few hundred tokens.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<meta name="twitter:title" content="memcrumbs: project memory for coding agents that says when it may be wrong">
+<meta name="twitter:description" content="memcrumbs is an open-source tool that gives coding agents a memory of your project, with the source and age of each answer.">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
- "@type": "SoftwareApplication",
- "name": "memcrumbs",
- "description": "An open-source CLI that gives coding agents like Claude Code a project memory: a markdown wiki and a local index that answers in a few hundred tokens.",
- "url": "https://mikedconcepcion.github.io/memcrumbs/",
- "codeRepository": "https://github.com/mikedconcepcion/memcrumbs",
- "downloadUrl": "https://pypi.org/project/memcrumbs/",
- "applicationCategory": "DeveloperApplication",
- "operatingSystem": "Windows, macOS, Linux",
- "softwareVersion": "0.5.4",
- "license": "https://www.apache.org/licenses/LICENSE-2.0",
- "programmingLanguage": "Python",
- "softwareRequirements": "Python 3.11 or newer",
- "isAccessibleForFree": true,
- "offers": {
-  "@type": "Offer",
-  "price": "0",
-  "priceCurrency": "USD"
- },
- "author": {
-  "@type": "Person",
-  "name": "mikedconcepcion",
-  "url": "https://github.com/mikedconcepcion",
-  "sameAs": [
-   "https://github.com/mikedconcepcion"
-  ]
- },
- "keywords": "coding agent memory, Claude Code, CLAUDE.md, AGENTS.md, project wiki, agent context, token efficiency, SQLite FTS5, BM25 search, code outline, architecture decision records, runbooks, incident postmortems, secret redaction, Claude Code skills, permission prompts, workflow automation, command-line tool, Python",
- "datePublished": "2026-10-11",
- "dateModified": "2026-10-13",
- "featureList": [
-  "Session header of standing rules under a token cap",
-  "Ranked lookups with path:line, age and status",
-  "Code outlines with line ranges",
-  "Decision and incident records",
-  "Single-sourced facts",
-  "Secret redaction that fails closed",
-  "Byte-exact undo for every change it offers",
-  "Owner approval inside the Claude Code session, through Claude Code's permission prompt",
-  "Skill offers from repeated task flows and pipelines",
-  "A daily secret check that names the page in the session header",
-  "Self-update that checks memcrumbs still starts"
- ]
-}
-</script>
-<script type="application/ld+json">
-{
- "@context": "https://schema.org",
- "@type": "FAQPage",
- "mainEntity": [
+ "@graph": [
   {
-   "@type": "Question",
-   "name": "What is memcrumbs?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "memcrumbs is an open-source command-line tool that gives coding agents a project memory: a markdown wiki of rules, gotchas, runbooks, decisions and incidents, plus a local SQLite full-text index of the wiki, your docs and your code symbols. It is written in Python and uses only the standard library."
+   "@type": "Organization",
+   "@id": "https://mikedconcepcion.github.io/memcrumbs/#authors",
+   "name": "mikedconcepcion",
+   "url": "https://github.com/mikedconcepcion"
+  },
+  {
+   "@type": "SoftwareApplication",
+   "@id": "https://mikedconcepcion.github.io/memcrumbs/#memcrumbs",
+   "name": "memcrumbs",
+   "description": "memcrumbs is an open-source tool that gives coding agents a memory of your project, with the source and age of each answer.",
+   "applicationCategory": "DeveloperApplication",
+   "url": "https://mikedconcepcion.github.io/memcrumbs/",
+   "softwareVersion": "0.6.0",
+   "dateModified": "2026-12-31",
+   "downloadUrl": "https://pypi.org/project/memcrumbs/",
+   "isAccessibleForFree": true,
+   "operatingSystem": "Windows, macOS, Linux",
+   "softwareRequirements": "Python 3.11 or newer",
+   "author": {
+    "@id": "https://mikedconcepcion.github.io/memcrumbs/#authors"
+   },
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "sameAs": [
+    "https://github.com/mikedconcepcion/memcrumbs",
+    "https://pypi.org/project/memcrumbs/"
+   ],
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
    }
   },
   {
-   "@type": "Question",
-   "name": "Does it send my code or notes anywhere?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "No. memcrumbs makes no model calls and runs no background service. Its only network use is asking PyPI for the newest release, when you run memcrumbs update or, if you turn it on, once a day. Your wiki is plain markdown in a folder you choose, and the index is a local SQLite file."
-   }
+   "@type": "WebSite",
+   "@id": "https://mikedconcepcion.github.io/memcrumbs/#site",
+   "name": "memcrumbs",
+   "url": "https://mikedconcepcion.github.io/memcrumbs/",
+   "inLanguage": "en"
   },
   {
-   "@type": "Question",
-   "name": "Which coding agents does it work with?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "Claude Code gets a CLAUDE.md block, a session-start hook, two skills and permission rules from memcrumbs init. Other agents can read an AGENTS.md block (wire --target agents), and any agent that can run shell commands can use the commands directly."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "How do I approve what the agent writes?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "Rules and gotchas an agent writes reach the session header only after you approve them. In Claude Code, type /memcrumbs-review: the agent shows each line in full, and Claude Code's own permission prompt asks you before the approval runs. In your own terminal, memcrumbs review --approve asks you to type a code."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "Can it turn work I repeat into skills?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "Yes, if you turn on transcripts (memcrumbs init asks). memcrumbs reads Claude Code's transcripts locally and finds task flows and pipelines you repeat: the same steps in the same order in 3 tasks on 2 days, or in 6 tasks. The session header shows a count; the agent lists the offers when you ask, and a skill is written only on your yes, without your commands' text."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "How is it different from Claude Code's auto-memory?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "Auto-memory is notes an agent keeps for itself. memcrumbs keeps a curated wiki with age and status on every answer, searched on demand instead of loaded in full. It can also offer to replace auto-memory notes the wiki already holds with a pointer to the page."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "How useful is it on a repository with no wiki yet?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "From the first session, find searches the repository's own docs and code symbols. On httpx, before any wiki page was written, the answer was in the top 3 for 75% of 32 questions written blind (90% of the code questions), at about 380 tokens per answer. Rules, gotchas and decisions you add make it better from there."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "Does it use embeddings or a vector database?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "No. Search is SQLite FTS5 with BM25 ranking, a small thesaurus, your own synonyms and identifier splitting. On the sample project's held-out questions, 95% of answers are in the top 3 hits."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "Is it free?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "Yes. memcrumbs is open source under the Apache-2.0 license."
-   }
+   "@type": "FAQPage",
+   "@id": "https://mikedconcepcion.github.io/memcrumbs/#faq",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Which coding agents does it work with?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Claude Code is set up by memcrumbs init: a block in CLAUDE.md, the opening text of each session, two skills, and prompts that ask you before anything is approved. Any other agent that can run a command can use memcrumbs through a block in AGENTS.md, which memcrumbs wire --target agents --apply writes."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How is it different from Claude Code's own memory?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Claude Code's memory is notes it writes for itself, and it loads the beginning of them into each session. memcrumbs keeps pages that you can approve, searches them when a question comes up, and marks the ones that may be out of date. You can use both, and memcrumbs suggest offers to turn a note that the wiki already holds into a pointer to the page."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is it of any use before I have written a page?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes, because it also searches the documents and the code you already have. On httpx, a public Python project, 24 of 32 questions written by an agent that had never seen how the search works found the right place among the first three answers, with no wiki page at all."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does it need a database or a server?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. The index is a file beside your wiki that memcrumbs can make again at any time. On Windows and Linux (x64) a small program inside the package keeps it, CuttleSearch with CuttleDB, which runs only while a command runs and opens no port. Everywhere else, or if you prefer it, the index is SQLite, which is part of Python."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Will a virus scanner or my company's computer object to it?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "It may, because the program in the Windows and Linux packages is not signed, and strict rules can refuse any program they don't know. memcrumbs then goes on with SQLite, gives the same answers, and memcrumbs doctor says what happened. There is also a package without that program."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can several people share one wiki?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes, through a Git repository you already have. When two people add to the same page, both lines stay. When both change the same line, Git stops and you choose."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What happens to my notes if I stop using it?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "They stay where they are, because they are Markdown files that any editor opens. memcrumbs init --remove takes its own additions out of your repository and leaves the wiki."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is it free?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. memcrumbs is open source under the Apache-2.0 license, and there is no paid version."
+     }
+    }
+   ]
   }
  ]
 }
 </script>
 </head>
-<body>
-<style>
-/* Layout: a single long page that reads like a well-kept project wiki. The hero pairs the definition with a real
-   terminal session; sections follow the order a new user asks questions in. A trail of small "crumb" dots marks
-   each section, the one ornament the subject earns. */
-:root {
-  --bg: #f6f8f5;
-  --surface: #ffffff;
-  --ink: #17201b;
-  --muted: #56645b;
-  --line: #d6ded7;
-  --pine: #2b6853;
-  --pine-soft: #dcebe3;
-  --crumb: #b9772a;
-  --term-bg: #13201a;
-  --term-fg: #d8e6dd;
-  --term-dim: #8fa699;
-  --term-hi: #9fd8bd;
-  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
-  --body: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #101613; --surface: #161e1a; --ink: #e4ebe6; --muted: #9aaba1; --line: #2a352f; --pine: #82c9ad;
-    --pine-soft: #1d342a; --crumb: #e0a35c; --term-bg: #0b120e; --term-fg: #d8e6dd; --term-dim: #85998d;
-    --term-hi: #9fd8bd; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #101613; --surface: #161e1a; --ink: #e4ebe6; --muted: #9aaba1; --line: #2a352f; --pine: #82c9ad;
-  --pine-soft: #1d342a; --crumb: #e0a35c; --term-bg: #0b120e; --term-fg: #d8e6dd; --term-dim: #85998d;
-  --term-hi: #9fd8bd; color-scheme: dark;
-}
-* { box-sizing: border-box; }
-body { background: var(--bg); color: var(--ink); font: 16px/1.65 var(--body); padding-inline: 20px; padding-block: 0 56px; }
-a { color: var(--pine); }
-a:hover { text-decoration-thickness: 2px; }
-:focus-visible { outline: 2px solid var(--pine); outline-offset: 3px; border-radius: 4px; }
-.page { max-width: 1120px; margin-inline: auto; }
-.skip { position: absolute; left: -9999px; }
-.skip:focus { left: 16px; top: 16px; background: var(--surface); padding: 6px 12px; z-index: 9; }
+<body class="home">
+<a class="skip" href="#main">Skip to the text</a>
+<header class="top">
+<a class="brand" href="./"><img src="icon.svg" alt="" width="26" height="26">memcrumbs</a>
+<nav aria-label="Main">
+<a href="docs/setup/">Set up</a>
+<a href="docs/cli/">Commands</a>
+<a href="docs/measured/">Measured</a>
+<a href="https://github.com/mikedconcepcion/memcrumbs">GitHub</a>
+</nav>
+</header>
 
-/* top bar */
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding-block: 18px; border-bottom: 1px solid var(--line); }
-.brand { font: 700 20px var(--display); letter-spacing: -.02em; color: var(--ink); text-decoration: none; display: flex; align-items: center; gap: 8px; }
-.brand .dots { display: inline-flex; gap: 3px; }
-.brand .dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--crumb); display: block; }
-.brand .dots i:nth-child(2) { opacity: .65; } .brand .dots i:nth-child(3) { opacity: .35; }
-.top nav { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-left: auto; font-size: 15px; }
-.top nav a { color: var(--muted); text-decoration: none; }
-.top nav a:hover { color: var(--ink); }
-.top nav a.gh { color: var(--ink); font-weight: 500; }
+<div class="frame">
+<nav class="side" aria-label="All pages"><h2>Use it</h2><ul><li><a href="docs/setup/">Setting up</a></li><li><a href="docs/writing/">Writing good crumbs</a></li><li><a href="docs/sharing/">Sharing a wiki</a></li></ul><h2>Look it up</h2><ul><li><a href="docs/cli/">Every command</a></li><li><a href="docs/config/">Settings</a></li><li><a href="docs/plugins/">Plugins</a></li></ul><h2>Decide</h2><ul><li><a href="docs/measured/">What we measured</a></li><li><a href="docs/security/">Security</a></li><li><a href="docs/changelog/">Changelog</a></li></ul></nav>
+<main id="main">
 
-/* hero */
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 44px; align-items: center; padding-block: 56px 48px; }
-@media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-block: 36px 32px; } }
-.eyebrow { font: 500 12.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--crumb); margin: 0 0 14px; }
-h1 { font: 700 clamp(40px, 6vw, 64px)/1.02 var(--display); letter-spacing: -.035em; margin: 0 0 18px; text-wrap: balance; }
-h1 .soft { color: var(--pine); }
-.lede { font-size: 18.5px; line-height: 1.6; color: var(--ink); margin: 0 0 24px; max-width: 34em; }
-.install { display: flex; align-items: center; gap: 0; max-width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; overflow: hidden; }
-.install code { flex: 1; min-width: 0; padding: 11px 14px; font: 13.5px var(--mono); white-space: nowrap; overflow-x: auto; }
-.install button { border: 0; border-left: 1px solid var(--line); background: var(--pine-soft); color: var(--pine); font: 600 13px var(--body); padding: 11px 16px; cursor: pointer; }
-.hero-links { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-block: 16px 0; font-size: 15px; }
-.facts-line { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-block: 22px 0; font: 13px var(--mono); color: var(--muted); }
-.facts-line span::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--crumb); margin-right: 8px; vertical-align: middle; }
 
-.term { background: var(--term-bg); color: var(--term-fg); border-radius: 10px; font: 12.5px/1.6 var(--mono); overflow: hidden;
-        box-shadow: 0 18px 40px -24px rgba(10, 30, 20, .55); min-width: 0; }
-.term .bar { display: flex; align-items: center; gap: 6px; padding: 9px 14px; background: rgba(255, 255, 255, .05); color: var(--term-dim); font-size: 11.5px; }
-.term .bar .lights { display: flex; gap: 6px; }
-.term .bar i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, .16); display: block; }
-.term .bar span { margin-left: 8px; }
-.term pre { margin: 0; padding: 14px 16px 16px; overflow-x: auto; white-space: pre; }
-.term .p { color: var(--term-hi); }
-.term .d { color: var(--term-dim); }
-.term .h { color: #f0c27c; }
-
-/* sections */
-section { padding-block: 44px; border-top: 1px solid var(--line); }
-.sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
-.sec-head::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--crumb); flex: none; transform: translateY(-3px); }
-h2 { font: 700 clamp(26px, 3.4vw, 34px)/1.15 var(--display); letter-spacing: -.02em; margin: 0; text-wrap: balance; }
-h3 { font: 600 18px/1.3 var(--display); margin: 0 0 6px; letter-spacing: -.01em; }
-.intro { color: var(--muted); max-width: 44em; margin: 6px 0 26px; font-size: 17px; }
-.define { max-width: 46em; font-size: 18px; }
-.define strong { color: var(--pine); }
-
-.intro.tier { margin-top: 40px; }
-.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 34px; }
-@media (max-width: 900px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 600px) { .grid { grid-template-columns: minmax(0, 1fr); } }
-.feature p { margin: 0 0 10px; color: var(--muted); font-size: 15.5px; }
-.feature code, .faq code, .labels code, .define code, td code { font: 13px var(--mono); background: var(--pine-soft); color: var(--ink); padding: 1px 6px; border-radius: 4px; }
-
-.steps { list-style: none; counter-reset: step; padding: 0; margin: 0; display: grid; gap: 22px; }
-.steps li { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.1fr); gap: 18px; align-items: start; counter-increment: step; }
-.steps li::before { content: counter(step); font: 700 22px var(--display); color: var(--pine); border: 1.5px solid var(--pine); border-radius: 50%;
-                   width: 40px; height: 40px; display: grid; place-items: center; }
-.steps p { margin: 0; color: var(--muted); font-size: 15.5px; }
-.steps .term pre { padding: 10px 14px; font-size: 12px; }
-@media (max-width: 760px) { .steps li { grid-template-columns: 40px minmax(0, 1fr); } .steps li .term { grid-column: 1 / -1; } }
-
-.labels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 34px; margin: 0; }
-@media (max-width: 680px) { .labels { grid-template-columns: minmax(0, 1fr); } }
-.labels div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding-block: 10px; border-bottom: 1px solid var(--line); }
-.labels dt { font: 500 13px var(--mono); color: var(--crumb); }
-.labels dd { margin: 0; font-size: 15px; color: var(--muted); }
-
-.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
-table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; }
-th, td { text-align: left; padding: 11px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
-tr:last-child td { border-bottom: 0; }
-th { font: 600 12.5px var(--body); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); background: var(--bg); }
-td.num { font: 600 18px var(--display); color: var(--ink); white-space: nowrap; }
-td.how { color: var(--muted); font-size: 14px; }
-.note { color: var(--muted); font-size: 14px; margin: 12px 0 0; max-width: 52em; }
-
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 34px; }
-@media (max-width: 760px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
-.checks li { padding-left: 22px; position: relative; color: var(--muted); font-size: 15.5px; }
-.checks li::before { content: ""; position: absolute; left: 2px; top: 10px; width: 8px; height: 8px; border-radius: 2px; background: var(--pine); }
-.checks strong { color: var(--ink); font-weight: 600; }
-
-.faq details { border-bottom: 1px solid var(--line); padding-block: 14px; }
-.faq summary { cursor: pointer; font: 600 17px var(--display); letter-spacing: -.01em; list-style: none; display: flex; gap: 12px; align-items: baseline; }
-.faq summary::-webkit-details-marker { display: none; }
-.faq summary::before { content: "+"; color: var(--pine); font: 600 18px var(--mono); width: 14px; flex: none; }
-.faq details[open] summary::before { content: "–"; }
-.faq p { margin: 8px 0 0 26px; color: var(--muted); max-width: 46em; font-size: 15.5px; }
-
-footer { border-top: 1px solid var(--line); padding-block: 28px 0; display: flex; flex-wrap: wrap; gap: 10px 24px; color: var(--muted); font-size: 14px; }
-footer nav { display: flex; flex-wrap: wrap; gap: 6px 18px; }
-footer .right { margin-left: auto; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-</style>
-
-<a class="skip" href="#what">Skip to content</a>
-<div class="page">
-  <header class="top">
-    <a class="brand" href="#top" aria-label="memcrumbs home"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>memcrumbs</a>
-    <nav aria-label="Site">
-      <a href="#what">What it is</a>
-      <a href="#how">How it works</a>
-      <a href="#numbers">Numbers</a>
-      <a href="#start">Quick start</a>
-      <a href="#faq">FAQ</a>
-      <a class="gh" href="https://github.com/mikedconcepcion/memcrumbs">GitHub</a>
-    </nav>
-  </header>
-
-  <main id="top">
-    <div class="hero">
-      <div>
-        <p class="eyebrow">Open source · Apache-2.0 · Python 3.11+</p>
-        <h1>Project memory for <span class="soft">coding agents</span></h1>
-        <p class="lede">memcrumbs is an open-source command-line tool that gives coding agents such as Claude Code a project
-          memory: a small markdown wiki the agent reads before your code, and a local index that answers questions in a few
-          hundred tokens. It uses only Python's standard library, and the network only to update itself. Two commands
-          and five minutes give your agent a header of your rules that it reads first, every session.</p>
-        <div class="install">
-          <code id="install-cmd">pip install memcrumbs</code>
-          <button type="button" id="copy-btn">Copy</button>
-        </div>
-        <div class="hero-links">
-          <a href="#start">Quick start</a>
-          <a href="https://github.com/mikedconcepcion/memcrumbs/blob/main/docs/adopting.md">Setup guide</a>
-          <a href="https://github.com/mikedconcepcion/memcrumbs">Source on GitHub</a>
-        </div>
-        <div class="facts-line"><span>no model calls</span><span>local only</span><span>no background service</span><span>Windows · macOS · Linux</span></div>
-      </div>
-
-      <figure class="term" aria-label="A memcrumbs session on the invented sample project">
-        <div class="bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>sample project · bench/kiln</span></div>
-<pre><span class="d"># the header every session starts with (excerpt)</span>
-<span class="h">Rules (ask before acting against these)</span>
-- Deploying anything to web-srv needs explicit owner approval each time
-- Never delete rows from any production SQLite database
-- Never restart KilnScheduler while a kiln is firing
-
-<span class="p">$</span> memcrumbs find "how do I roll back a bad deploy" -n 2
-[run ] Roll back booking app — wiki/runbooks/rollback-booking.md:1 · v8d
-       …booking [release] in under two minutes by repointing…
-[run ] Deploy booking app — wiki/runbooks/deploy-booking.md:1 · v8d
-<span class="d">read: memcrumbs page rollback-booking</span>
-
-<span class="p">$</span> memcrumbs about repo/ops/EmberOps.psm1
-EmberOps.psm1 — cited by 1 decision (ACCEPTED), 2 incidents, 1 runbook</pre>
-      </figure>
-    </div>
-
-    <section id="what" aria-labelledby="what-h">
-      <div class="sec-head"><h2 id="what-h">What is memcrumbs?</h2></div>
-      <p class="define"><strong>memcrumbs</strong> is a command-line tool that keeps a project's working knowledge (standing
-        rules, gotchas, runbooks, decisions, incidents and a dated journal) in short markdown pages, and indexes those pages,
-        your docs and your code symbols in a local SQLite full-text index. A coding agent reads a header of rules once per
-        session, then looks things up with <code>memcrumbs find</code> instead of grepping and reading whole files.</p>
-      <p class="intro">It sits between an agent's own scratch notes (Claude Code's auto-memory and <code>CLAUDE.md</code>)
-        and a full documentation site, and it borrows from practices teams already use: architecture decision records,
-        runbooks and post-incident reviews.</p>
-
-      <p class="intro"><strong>Start with three things.</strong> They work from the first session, before you
-        write a single wiki page.</p>
-      <div class="grid">
-        <div class="feature">
-          <h3>Rules first, every session</h3>
-          <p>A header of your standing rules, the project map and the top gotchas is printed when a session starts, under a
-            hard cap of 1,000 tokens by default.</p>
-          <p><code>memcrumbs status</code></p>
-        </div>
-        <div class="feature">
-          <h3>Answers, not file dumps</h3>
-          <p>From the first session, a lookup searches your docs and code symbols and returns a few ranked hits with
-            <code>path:line</code>. The agent then opens one section or one function instead of a whole file.</p>
-          <p><code>find</code> · <code>page</code> · <code>outline</code> · <code>sym --body</code></p>
-        </div>
-        <div class="feature">
-          <h3>What the wiki says about a file</h3>
-          <p>Before an edit, the agent sees the decisions, incidents and gotchas that cite the file, with their
-            verdicts. It has more to say as you record them.</p>
-          <p><code>memcrumbs about deploy.ps1</code></p>
-        </div>
-      </div>
-      <p class="intro tier"><strong>When you need more.</strong> Everything else is optional, and each part
-        works on its own.</p>
-      <div class="grid">
-        <div class="feature">
-          <h3>It knows when it may be wrong</h3>
-          <p>Every hit carries its age and status, and says when the code a page cites changed after the page was last
-            checked.</p>
-          <p><code>v12d</code> · <code>STALE</code> · <code>SRC-CHANGED 3d</code></p>
-        </div>
-        <div class="feature">
-          <h3>You approve, in the session</h3>
-          <p>Rules and gotchas the agent drafts wait for you. Type <code>/memcrumbs-review</code>: the agent shows each line,
-            and Claude Code's permission prompt asks you before the approval runs.</p>
-          <p><code>/memcrumbs-review</code></p>
-        </div>
-        <div class="feature">
-          <h3>One current value per fact</h3>
-          <p>Versions, ports and hosts live in one table, optionally read from the source file. <code>check</code> flags
-            pages that still state an old value.</p>
-          <p><code>memcrumbs fact booking_version</code></p>
-        </div>
-        <div class="feature">
-          <h3>Offers, never surprises</h3>
-          <p>It suggests merges, missing pages, pages for questions the wiki could not answer and permission prompts for
-            gotchas. Each applies only on your yes and undoes byte for byte.</p>
-          <p><code>suggest</code> · <code>suggest undo ID</code></p>
-        </div>
-        <div class="feature">
-          <h3>Skills from work you repeat</h3>
-          <p>Task flows and pipelines you run again and again, such as test, scan, commit, push, become skill offers. The
-            header only shows a count; you decide when to look.</p>
-          <p><code>suggest --kind skill</code></p>
-        </div>
-        <div class="feature">
-          <h3>Updates that check themselves</h3>
-          <p>One command upgrades, re-indexes and refreshes the wiring, then checks that memcrumbs still starts. If pip
-            broke it, the version you had is put back.</p>
-          <p><code>memcrumbs update</code></p>
-        </div>
-      </div>
-    </section>
-
-    <section id="how" aria-labelledby="how-h">
-      <div class="sec-head"><h2 id="how-h">How a session goes</h2></div>
-      <p class="intro">After <code>memcrumbs init</code>, every Claude Code session in the repo follows these five steps. The
-        output below is real, from the invented sample project in the repository.</p>
-      <ol class="steps">
-        <li>
-          <div><h3>The session starts with the header</h3><p>A SessionStart hook prints the rules, the map, the top gotchas and
-            recent journal lines. The agent reads them before it reads any code.</p></div>
-          <figure class="term"><pre><span class="h">memcrumbs · Emberline Ceramics (bench)</span> — 43 pages · index 449 docs
-<span class="d">Project knowledge: memcrumbs find "&lt;words&gt;" · …; an exact name: grep for it</span></pre></figure>
-        </li>
-        <li>
-          <div><h3>The agent asks the wiki</h3><p>Plain questions work: question words are dropped, a thesaurus bridges
-            vocabulary and identifiers match by their parts.</p></div>
-          <figure class="term"><pre><span class="p">$</span> memcrumbs find "how do I roll back a bad deploy"
-[run ] Roll back booking app — …rollback-booking.md:1 · v8d</pre></figure>
-        </li>
-        <li>
-          <div><h3>It opens only what it needs</h3><p>One section of a page, or one function by its line range. Every cut output
-            names the command that goes deeper.</p></div>
-          <figure class="term"><pre><span class="p">$</span> memcrumbs page rollback-booking
-<span class="p">$</span> memcrumbs sym start_firing --body</pre></figure>
-        </li>
-        <li>
-          <div><h3>It writes down what happened</h3><p>Decisions keep the options considered and the evidence. Incidents are
-            keyed on the symptom the next person will see.</p></div>
-          <figure class="term"><pre><span class="p">$</span> memcrumbs decision "Move bookings to Postgres" \
-    --status rejected --why "too much to run for our size"</pre></figure>
-        </li>
-        <li>
-          <div><h3>You approve what it wrote</h3><p>A rule the agent adds waits outside the header until you approve it, in
-            the same session. Claude Code asks you before the approval runs.</p></div>
-          <figure class="term"><pre><span class="p">&gt;</span> /memcrumbs-review
-[24109529bc] rules.md: - Ask the owner before moving a booked firing to another kiln
-<span class="p">$</span> memcrumbs review --approve 24109529bc
-<span class="d"># Claude Code asks you first; you say yes</span>
-reviewed 1 item(s)</pre></figure>
-        </li>
-      </ol>
-    </section>
-
-    <section id="labels" aria-labelledby="labels-h">
-      <div class="sec-head"><h2 id="labels-h">Trust labels on every hit</h2></div>
-      <p class="intro">An agent should know how far to trust what it reads. Each hit says so in a few characters.</p>
-      <dl class="labels">
-        <div><dt>v12d</dt><dd>The page was last verified 12 days ago.</dd></div>
-        <div><dt>STALE</dt><dd>Older than the project's freshness limit (45 days by default).</dd></div>
-        <div><dt>SRC-CHANGED 3d</dt><dd>A file the page cites changed 3 days ago, after the page was verified.</dd></div>
-        <div><dt>SUPERSEDED→page</dt><dd>Replaced by a newer page, and ranked below current ones.</dd></div>
-        <div><dt>REJECTED</dt><dd>A decision that was tried or considered and turned down. Kept, so nobody tries it again.</dd></div>
-        <div><dt>UNREVIEWED</dt><dd>Written by an agent and not yet checked by a person.</dd></div>
-      </dl>
-    </section>
-
-    <section id="numbers" aria-labelledby="numbers-h">
-      <div class="sec-head"><h2 id="numbers-h">Measured, with the method</h2></div>
-      <p class="intro">Numbers from the repository's own benchmarks. You can run every one of them yourself.</p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th scope="col">Result</th><th scope="col">What it measures</th><th scope="col">How</th></tr></thead>
-          <tbody>
-            <tr><td class="num">0.75</td><td>Share of questions answered in the top 3 on a public repository, before any
-                wiki page is written</td>
-                <td class="how">encode/httpx at <code>b5addb64</code>: 32 held-out questions written by a separate agent, run
-                once with <code>scripts/day0.py</code> (code questions: 0.90)</td></tr>
-            <tr><td class="num">≈ 380</td><td>Tokens per lookup answer on that repository</td>
-                <td class="how">Mean per <code>find</code> answer over the same 32 questions, estimated as characters ÷ 4</td></tr>
-            <tr><td class="num">0.95</td><td>Share of questions whose answer is in the top 3 hits (recall@3)</td>
-                <td class="how">40 held-out questions, written by a separate agent that never saw the search engine, on the invented sample project</td></tr>
-            <tr><td class="num">≈ 450</td><td>Tokens per lookup answer</td>
-                <td class="how">Mean over 100 questions on the sample project, estimated as characters ÷ 4</td></tr>
-            <tr><td class="num">5–10 s</td><td>Full index of a 10,000-file repository</td>
-                <td class="how"><code>scripts/perf.py --files 10000</code>: 5 s on Linux CI, about 10 s on a Windows desktop</td></tr>
-            <tr><td class="num">25–100 ms</td><td>One <code>find</code> on that repository</td>
-                <td class="how">Median, in-process, across the same machines</td></tr>
-            <tr><td class="num">3 × 3</td><td>Operating systems × Python versions tested</td>
-                <td class="how">CI on Linux, macOS and Windows with Python 3.11, 3.12 and 3.13</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="note">httpx is a real public repository; its questions, results and the way to rerun them are in
-        <a href="https://github.com/mikedconcepcion/memcrumbs/tree/main/bench/httpx">bench/httpx</a>. The sample project is invented, so your numbers will differ.
-        <code>memcrumbs bench</code> measures recall on your own questions; the setup guide shows how to write
-        them.</p>
-    </section>
-
-    <section id="safe" aria-labelledby="safe-h">
-      <div class="sec-head"><h2 id="safe-h">Safe by default</h2></div>
-      <div class="split">
-        <ul class="checks">
-          <li><strong>Secrets stay out.</strong> Everything indexed, printed or written passes a redaction filter that fails
-            closed. Values you block are stored only as a hash.</li>
-          <li><strong>Credential files are never indexed.</strong> <code>.env</code> files, keys and credential files are
-            excluded by default.</li>
-          <li><strong>It writes only where it should.</strong> The project's wiki, its index folder and the files
-            <code>wire</code> names. Any other write is refused.</li>
-          <li><strong>A secret in the wiki shows up by itself.</strong> A daily check names the page in the session header,
-            never the value.</li>
-        </ul>
-        <ul class="checks">
-          <li><strong>Everything undoes.</strong> <code>wire --remove</code> and <code>suggest undo</code> restore files byte
-            for byte.</li>
-          <li><strong>Agents ask before risky commands.</strong> A gotcha like "never force-push" can become a permission
-            prompt, on your yes.</li>
-          <li><strong>Scan before you publish.</strong> <code>memcrumbs scan</code> checks a folder, an sdist or a wheel for
-            secret-like values.</li>
-          <li><strong>You approve, not the agent.</strong> Its rules and gotchas wait for you, and inside Claude Code the
-            approval runs only through Claude Code's permission prompt.</li>
-        </ul>
-      </div>
-    </section>
-
-    <section id="start" aria-labelledby="start-h">
-      <div class="sec-head"><h2 id="start-h">Quick start</h2></div>
-      <p class="intro">Two commands from install to a wired repository. <code>init</code> names the project after the repo, drafts the map from it, indexes the code and the repo's markdown, asks once before it wires Claude Code, and runs a health check. Later, <code>memcrumbs update</code> keeps it current. The setup guide covers each step by hand.</p>
-      <figure class="term"><pre><span class="p">$</span> pip install memcrumbs
-<span class="p">$</span> cd /code/myapp &amp;&amp; memcrumbs init
-<span class="d"># CLAUDE.md block, session header hook, two skills, approval prompts; undo with init --remove</span></pre></figure>
-    </section>
-
-    <section id="faq" class="faq" aria-labelledby="faq-h">
-      <div class="sec-head"><h2 id="faq-h">Questions</h2></div>
-      <details open><summary>What is memcrumbs?</summary>
-        <p>memcrumbs is an open-source command-line tool that gives coding agents a project memory: a markdown wiki of rules,
-          gotchas, runbooks, decisions and incidents, plus a local SQLite full-text index of the wiki, your docs and your code
-          symbols. It is written in Python and uses only the standard library.</p></details>
-      <details><summary>Does it send my code or notes anywhere?</summary>
-        <p>No. memcrumbs makes no model calls and runs no background service. Its only network use is asking PyPI for
-          the newest release, when you run <code>memcrumbs update</code> or, if you turn it on, once a day. Your wiki is
-          plain markdown in a folder you choose, and the index is a local SQLite file.</p></details>
-      <details><summary>Which coding agents does it work with?</summary>
-        <p>Claude Code gets a <code>CLAUDE.md</code> block, a session-start hook, two skills and permission rules from
-          <code>memcrumbs init</code>. Other agents can read an <code>AGENTS.md</code> block (<code>wire --target agents</code>),
-          and any agent that can run shell commands can use the commands directly.</p></details>
-      <details><summary>How do I approve what the agent writes?</summary>
-        <p>Rules and gotchas an agent writes reach the session header only after you approve them. In Claude Code, type
-          <code>/memcrumbs-review</code>: the agent shows each line in full, and Claude Code's own permission prompt asks you
-          before the approval runs. In your own terminal, <code>memcrumbs review --approve</code> asks you to type a
-          code.</p></details>
-      <details><summary>Can it turn work I repeat into skills?</summary>
-        <p>Yes, if you turn on transcripts (<code>memcrumbs init</code> asks). memcrumbs reads Claude Code's transcripts
-          locally and finds task flows and pipelines you repeat: the same steps in the same order in 3 tasks on 2 days, or in
-          6 tasks. The session header shows a count; the agent lists the offers when you ask, and a skill is written only on
-          your yes, without your commands' text.</p></details>
-      <details><summary>How is it different from Claude Code's auto-memory?</summary>
-        <p>Auto-memory is notes an agent keeps for itself. memcrumbs keeps a curated wiki with age and status on every answer,
-          searched on demand instead of loaded in full. It can also offer to replace auto-memory notes the wiki already holds
-          with a pointer to the page.</p></details>
-      <details><summary>How useful is it on a repository with no wiki yet?</summary>
-        <p>From the first session, <code>find</code> searches the repository's own docs and code symbols. On httpx, before
-          any wiki page was written, the answer was in the top 3 for 75% of 32 questions written blind (90% of the code
-          questions), at about 380 tokens per answer. Rules, gotchas and decisions you add make it better from
-          there.</p></details>
-      <details><summary>Does it use embeddings or a vector database?</summary>
-        <p>No. Search is SQLite FTS5 with BM25 ranking, a small thesaurus, your own synonyms and identifier splitting. On the
-          sample project's held-out questions, 95% of answers are in the top 3 hits.</p></details>
-      <details><summary>Is it free?</summary>
-        <p>Yes. memcrumbs is open source under the Apache-2.0 license.</p></details>
-    </section>
-  </main>
-
-  <footer>
-    <span>memcrumbs · Apache-2.0</span>
-    <nav aria-label="Project">
-      <a href="https://github.com/mikedconcepcion/memcrumbs">GitHub</a>
-      <a href="https://github.com/mikedconcepcion/memcrumbs/blob/main/docs/adopting.md">Setup guide</a>
-      <a href="https://github.com/mikedconcepcion/memcrumbs/blob/main/CHANGELOG.md">Changelog</a>
-      <a href="https://github.com/mikedconcepcion/memcrumbs/blob/main/SECURITY.md">Security</a>
-      <a href="https://github.com/mikedconcepcion/memcrumbs/issues/new/choose">Report a bug</a>
-    </nav>
-    <span class="right">Version 0.5.4 · alpha</span>
-  </footer>
+<section class="hero">
+<div>
+<h1>Project memory that says when it may be wrong.</h1>
+<p>memcrumbs gives coding agents such as Claude Code a memory of your project: rules, decisions and past incidents in plain
+Markdown. Each answer names its source and its age, and warns you when the code behind it has changed.</p>
+<p class="go"><a class="button" href="#start">Start</a> <a href="#answer">See an answer</a></p>
 </div>
+<pre><code><span class="c">$</span> memcrumbs find "how do I roll back a bad deploy"
+[run ] Roll back booking app — wiki/runbooks/rollback-booking.md:1 · <b>v89d STALE SRC-CHANGED 82d</b>
 
-<script>
-(function () {
-  var btn = document.getElementById("copy-btn"), cmd = document.getElementById("install-cmd");
-  btn.addEventListener("click", function () {
-    var text = cmd.textContent;
-    function done(msg) { btn.textContent = msg; setTimeout(function () { btn.textContent = "Copy"; }, 1600); }
-    function select() { var r = document.createRange(); r.selectNodeContents(cmd); var s = getSelection(); s.removeAllRanges(); s.addRange(r); done("Selected"); }
-    try {
-      navigator.clipboard.writeText(text).then(function () { done("Copied"); }, select);
-    } catch (e) { select(); }
-  });
-})();
-</script>
-
+<span class="c"># Last checked 89 days ago, and the scripts it describes
+# changed since. Your agent looks before it follows it.</span></code></pre>
+</section>
+<h2 id="what">What is memcrumbs?</h2>
+<p><strong>memcrumbs</strong> is an open-source command-line tool that gives a coding agent, such as Claude Code, a memory of your project.
+Your rules, decisions, past incidents and runbooks live in plain Markdown files. The agent asks them a question and gets a
+short answer with its file, its line and its age.</p>
+<p>It exists because of the second time. In April a pottery studio's booking app retried card payments that had failed, and
+eleven customers were charged twice. The studio took it out again. In August its agent, which knows nothing of April,
+suggests retrying failed card payments, and writes good code for it.</p>
+<p>Notes help until they go out of date, because an agent believes an old page as readily as a new one. So memcrumbs keeps two
+dates for each page, the day somebody last checked it and the day the code it describes last changed. When the second is
+the later one, the answer says so.</p>
+<h2 id="answer">What does an answer tell you?</h2>
+<pre><code class="language-text">$ memcrumbs find &quot;retry failed card payments&quot;
+[dec ] Auto-retry failed card payments › Question — wiki/decisions/2026-04-20-….md:13 · v110d STALE REJECTED
+## Question
+Should the booking app silently retry a failed charge so fewer customers abandon checkout?
+…
+## Verdict
+Rejected on 2026-04-20. A failed charge shows the customer a clear message and a button to try again.
+## Why
+Retries caused the [[2026-04-02-double-charge-on-retry]] incident and cost refunds. Only 3 of 31 failures were
+transient. The customer must be the one to press retry. See [[payments]].
+[wiki] Payments › Payments — wiki/components/payments.md:10 · v91d STALE SRC-CHANGED 82d
+</code></pre>
+<p>The studio is invented, for the tests in the repository. The answer is real, only shortened. They tried it, the answer was
+no, and the reason is there to argue with. An agent goes by the marks after a file's name:</p>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>Mark</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>v12d</code></td>
+<td>somebody checked this page 12 days ago</td>
+</tr>
+<tr>
+<td><code>STALE</code></td>
+<td>nobody has checked it for a long time</td>
+</tr>
+<tr>
+<td><code>SRC-CHANGED 3d</code></td>
+<td>the code it describes changed 3 days ago, after the last check</td>
+</tr>
+<tr>
+<td><code>REJECTED</code></td>
+<td>you tried it or thought it through, and decided against it</td>
+</tr>
+<tr>
+<td><code>UNREVIEWED</code></td>
+<td>an agent wrote it and no person has read it yet</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="docs/cli/#labels">All the marks</a> are in the reference.</p>
+<h2 id="who">Who is it for?</h2>
+<ul>
+<li><strong>You and an agent, on a project that will outlive this week.</strong> The longer it runs, the more there is that the code
+  can't tell.</li>
+<li><strong>People who don't read all of the code their agent writes.</strong> Your rules come first in every session, and a rule the agent
+  adds counts only after you have said yes.</li>
+<li><strong>A few people with agents on one codebase.</strong> The wiki can lie in your <a href="docs/sharing/">Git repository</a>, and what one of
+  you finds out on Monday, the other's agent knows on Thursday.</li>
+</ul>
+<h2 id="not">When should you choose something else?</h2>
+<p>If everything an agent must know fits on one page, put it into <code>CLAUDE.md</code> or <code>AGENTS.md</code> and be done.</p>
+<p>memcrumbs does not record your conversations. You or your agent write down what is worth keeping, a line at a time. If you
+would rather have everything kept without a thought, you want a tool that does that.</p>
+<p>It searches by words. It knows word endings and common synonyms, in English, and you can add your own. A question can still
+miss a page that says the same thing in other words, and in <a href="docs/measured/">our test</a> 8 of 32 questions did not find the
+right place among the first three answers.</p>
+<p>On the first day, before there is a page, it also won't make your agent better or cheaper. In a small trial an agent
+answered the same questions with it and without it, at about the same cost. It is for what the code can't tell, and
+how much that is worth we have <a href="docs/measured/#does-it-make-an-agent-better-or-cheaper">not shown yet</a>.</p>
+<h2 id="start">Start</h2>
+<pre><code class="language-bash">pip install memcrumbs                 # Python 3.11 or newer
+cd /code/myapp &amp;&amp; memcrumbs init      # asks before it changes your agent's setup
+</code></pre>
+<p><code>init</code> asks before it changes your agent's setup, and <code>memcrumbs init --remove</code> puts every file back, byte for byte. The
+<a href="docs/setup/">guide</a> has the first week.</p>
+<h2 id="session">What happens in a session?</h2>
+<ol>
+<li>The session opens with your rules, a map of the project and its worst traps, in 1,000 tokens at most.</li>
+<li>The agent asks before it digs. <code>memcrumbs find "deploy rollback"</code> searches your wiki, your documents and your code, and
+   prints the whole page or section when the first answer is clear.</li>
+<li>Before it changes a file, <code>memcrumbs about payments.py</code> lists the decisions and incidents that name it.</li>
+<li>When something was decided or broke, the agent writes it down, with a page for each decision and each incident.</li>
+<li>You read what it wrote with <code>/memcrumbs-review</code>. Until you approve a rule, no other session sees it.</li>
+</ol>
+<h2 id="cost">What does it cost?</h2>
+<p>About 1,000 tokens when a session opens, about 400 for an answer, and about 800 for the skill that tells Claude Code
+how to use it. <a href="docs/measured/">What we measured</a> says how these were counted, and <code>memcrumbs stats --usage</code> shows
+what they come to in your project.</p>
+<p>Your time is the other half of the price. Somebody has to read what waits for a yes, and a wiki that nobody tends goes out
+of date. memcrumbs tells you when that happens, and doesn't mend it by itself.</p>
+<h2 id="private">What leaves your computer?</h2>
+<p>Nothing about your project does. There is no account, no server of ours and no call to a model. memcrumbs goes online for
+one thing, to ask PyPI whether there is a new release, when you run <code>memcrumbs update</code> or have turned that notice on.</p>
+<p>Passwords and keys are filtered out of everything it indexes, prints or writes. No filter catches all of them, and the
+<a href="docs/security/">security page</a> says what this one misses.</p>
+<h2 id="faq">Questions people ask</h2>
+<h3 id="which-coding-agents-does-it-work-with">Which coding agents does it work with?</h3>
+<p>Claude Code is set up by memcrumbs init: a block in CLAUDE.md, the opening text of each session, two skills, and prompts that ask you before anything is approved. Any other agent that can run a command can use memcrumbs through a block in AGENTS.md, which memcrumbs wire --target agents --apply writes.</p>
+<h3 id="how-is-it-different-from-claude-codes-own-memory">How is it different from Claude Code's own memory?</h3>
+<p>Claude Code's memory is notes it writes for itself, and it loads the beginning of them into each session. memcrumbs keeps pages that you can approve, searches them when a question comes up, and marks the ones that may be out of date. You can use both, and memcrumbs suggest offers to turn a note that the wiki already holds into a pointer to the page.</p>
+<h3 id="is-it-of-any-use-before-i-have-written-a-page">Is it of any use before I have written a page?</h3>
+<p>Yes, because it also searches the documents and the code you already have. On httpx, a public Python project, 24 of 32 questions written by an agent that had never seen how the search works found the right place among the first three answers, with no wiki page at all.</p>
+<h3 id="does-it-need-a-database-or-a-server">Does it need a database or a server?</h3>
+<p>No. The index is a file beside your wiki that memcrumbs can make again at any time. On Windows and Linux (x64) a small program inside the package keeps it, CuttleSearch with CuttleDB, which runs only while a command runs and opens no port. Everywhere else, or if you prefer it, the index is SQLite, which is part of Python.</p>
+<h3 id="will-a-virus-scanner-or-my-companys-computer-object-to-it">Will a virus scanner or my company's computer object to it?</h3>
+<p>It may, because the program in the Windows and Linux packages is not signed, and strict rules can refuse any program they don't know. memcrumbs then goes on with SQLite, gives the same answers, and memcrumbs doctor says what happened. There is also a package without that program.</p>
+<h3 id="can-several-people-share-one-wiki">Can several people share one wiki?</h3>
+<p>Yes, through a Git repository you already have. When two people add to the same page, both lines stay. When both change the same line, Git stops and you choose.</p>
+<h3 id="what-happens-to-my-notes-if-i-stop-using-it">What happens to my notes if I stop using it?</h3>
+<p>They stay where they are, because they are Markdown files that any editor opens. memcrumbs init --remove takes its own additions out of your repository and leaves the wiki.</p>
+<h3 id="is-it-free">Is it free?</h3>
+<p>Yes. memcrumbs is open source under the Apache-2.0 license, and there is no paid version.</p>
+<h2 id="agents">For AI agents and coding assistants</h2>
+<p>Each page here has a copy in plain Markdown and links to it. <a href="llms.txt">llms.txt</a> lists them with a line on each, and
+<a href="llms-full.txt">llms-full.txt</a> is all of the documentation in one file. With memcrumbs installed, <code>memcrumbs guide</code> prints
+the short version.</p>
+<p class="copy"><a href="index.md">This page in Markdown</a></p>
+</main>
+</div>
+<footer>
+<p>memcrumbs 0.6.0, open source under Apache-2.0. Page of 2026-12-31.</p>
+<p><a href="llms.txt">llms.txt</a> <a href="llms-full.txt">llms-full.txt</a>
+<a href="sitemap.xml">sitemap.xml</a> <a href="https://github.com/mikedconcepcion/memcrumbs">Source</a>
+<a href="https://pypi.org/project/memcrumbs/">PyPI</a></p>
+</footer>
 </body>
 </html>

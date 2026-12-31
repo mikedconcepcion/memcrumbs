@@ -8,5 +8,5 @@ Before reading or searching files, look it up (results are small and capped, wit
 - `memcrumbs -p {name} sym <name> [--body]` — where a function is defined · `memcrumbs -p {name} log "<note>"` — dated journal line
 
 Hits marked STALE or SUPERSEDED are not current fact; REJECTED decisions record ideas that were tried and failed.
-Keep it true: update the wiki page once at the end of a task (`{wiki}`), then `memcrumbs -p {name} check`.
+Keep it true: update the wiki page once at the end of a task ({wiki}), then `memcrumbs -p {name} check`.
 Never write secret values — write where they live.

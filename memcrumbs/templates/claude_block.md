@@ -10,5 +10,5 @@ the exact name (a function, class or setting), search for it directly with Grep,
 
 Hits marked STALE or SUPERSEDED are not current fact; REJECTED decisions record ideas that were tried and failed.
 Keep it true: when a task changes how something works, update that wiki page once at the end
-(`{wiki}`, skeleton: `memcrumbs template`), then `memcrumbs -p {name} check`. Never write secret values — say where they live.
+({wiki}, skeleton: `memcrumbs template`), then `memcrumbs -p {name} check`. Never write secret values — say where they live.
 Details: skill `memcrumbs`.

@@ -1,11 +1,11 @@
 """Provenance and review for agent-written knowledge.
 
-- **Stamps.** The capture commands write `written_by: agent|human`. A shell inside Claude Code sets CLAUDECODE=1
-  (MEMCRUMBS_AGENT=1 does the same for other hosts). Hits on an agent-written page that no human has reviewed
+- **Stamps.** The capture commands write `written_by: agent|human` and `person:` (identity.py). A shell inside Claude
+  Code sets CLAUDECODE=1 (MEMCRUMBS_AGENT=1 does the same for other hosts). Hits on an agent-written page that no human has reviewed
   say UNREVIEWED.
-- **Header.** The standing sections (rules, top gotchas) show only reviewed lines. The lines present when review
-  arrives are kept, and lines added later wait; one header line says how many (`[review] gate_header = false`
-  turns this off).
+- **Header.** The standing sections (rules, top gotchas) show only lines somebody approved; the others wait, and one
+  header line says how many (`[review] gate_header = false` turns this off). The approvals are in the wiki's
+  `.review.json`. Without that file nothing is approved: only `init`, which makes the wiki, writes the first one.
 - **`memcrumbs review`** lists what waits as one digest. `review --approve all|ID,…` marks it reviewed. A human
   types a code at a terminal. Inside Claude Code it runs only in the form `wire`'s ask rules name, so Claude Code
   asks the owner first and their answer is the approval (the memcrumbs-review skill); any other agent shell is
@@ -15,23 +15,17 @@
 import datetime as dt
 import hashlib
 import json
-import os
+import re
 import secrets
 import sys
 
-from memcrumbs import markdown, writeset
+from memcrumbs import claude_settings as cs, identity, markdown, writeset
+from memcrumbs.identity import writer
+from memcrumbs.project import exact_page
 from memcrumbs.util import read_doc, read_text, split_lines
 
-AGENT_ENV = ("CLAUDECODE", "MEMCRUMBS_AGENT")
 GATED = (("rules", "rules.md", "Top"), ("gotchas", "gotchas.md", "Top"))
-
-
-def writer():
-    """'agent' when CLAUDECODE is set at all (even empty) or MEMCRUMBS_AGENT is true; else 'human'."""
-    if "CLAUDECODE" in os.environ:
-        return "agent"
-    v = os.environ.get("MEMCRUMBS_AGENT")
-    return "agent" if v is not None and v.strip().lower() not in ("", "0", "false", "no") else "human"
+END = "."                       # the last item of each list in .review.json
 
 
 def interactive():
@@ -45,7 +39,6 @@ def confirm(what, project=None, cmd=None):
     """A human at a terminal types a code. An agent's shell has no terminal (and its environment says so), so an
     agent cannot approve its own text by clearing a variable. Inside Claude Code, the owner's answer to the prompt
     an ask rule forces is the approval: `cmd` (an OWNER entry) must run in the form that rule names."""
-    from memcrumbs import claude_settings as cs
     if writer() == "agent" and cmd and cs.in_claude_code():
         why = cs.owner_form(project, cmd)
         if why is None:
@@ -62,10 +55,17 @@ def confirm(what, project=None, cmd=None):
         raise SystemExit("memcrumbs: not confirmed; nothing changed")
 
 
+HIT_MARK = re.compile(r"\s*\(hit (\d+), last (\d{4}-\d{2}-\d{2})\)\s*$")     # a counted gotcha: how often, and when last
+
+
+def unmarked(line):
+    """The line without its hit mark: counting a trap changes neither its id nor what the header shows."""
+    return HIT_MARK.sub("", line.rstrip("\r"))
+
+
 def line_id(line):
     """A line's identity: its words, without a gotcha's hit mark (counting a bite keeps it reviewed)."""
-    from memcrumbs.gotcha_hits import strip
-    return hashlib.sha256(" ".join(strip(line).split()).encode("utf-8")).hexdigest()[:10]
+    return hashlib.sha256(" ".join(unmarked(line).split()).encode("utf-8")).hexdigest()[:10]
 
 
 def _path(project):
@@ -90,28 +90,44 @@ def standing(project):
 
 
 def state(project):
-    """The reviewed line ids. On first adoption (no state anywhere) today's lines are kept (grandfathered); a state
-    file that cannot be read fails closed: nothing counts as reviewed until the owner reviews again."""
-    p, legacy = _path(project), project.data / "reviewed.json"
-    if not p.exists() and legacy.exists():                  # 0.2.0.dev4 kept it in the index folder
-        try:
-            writeset.write_text(project, p, read_text(legacy))
-        except OSError:
-            pass
-    if not p.exists():
-        keep = sorted({line_id(ln) for _, ln in standing(project)})
-        st = dict(lines=keep, kept=keep, since=dt.date.today().isoformat(), kept_shown=False)
-        try:
-            writeset.write_text(project, p, json.dumps(st, indent=1) + "\n")
-        except OSError:
-            pass
-        return st
+    """The approved line ids, and by whom. A record that is missing or cannot be read approves nothing: every line
+    waits until the owner approves it again."""
+    p = _path(project)
     try:
         st = json.loads(read_text(p))
     except (OSError, ValueError):
         st = None
-    ok = isinstance(st, dict) and isinstance(st.get("lines"), list) and all(isinstance(x, str) for x in st["lines"])
-    return st if ok else dict(lines=[], kept=[], kept_shown=True, broken=True)
+    if not (isinstance(st, dict) and isinstance(st.get("lines"), list) and all(isinstance(x, str) for x in st["lines"])):
+        return dict(lines=[], kept=[], by={}, kept_shown=True, **({"broken": True} if p.exists() else {"missing": True}))
+    st["lines"] = [x for x in st["lines"] if x != END]
+    st["by"] = {k: v for k, v in st["by"].items() if k != END} if isinstance(st.get("by"), dict) else {}
+    return st
+
+
+def _save(project, st):
+    """One id a line, and each list ends with the same last item: when two people approve different lines, Git's
+    union merge of the two files is still valid JSON that holds both."""
+    st = {k: v for k, v in st.items() if k not in ("broken", "missing")}
+    st["lines"] = sorted(set(st["lines"])) + [END]
+    st["by"] = dict(sorted(st["by"].items()), **{END: ""})
+    writeset.write_text(project, _path(project), json.dumps(st, indent=1, ensure_ascii=False) + "\n")
+
+
+def start(project):
+    """The first record of a wiki that `init` has just made: its starter lines count as approved."""
+    if not _path(project).exists():
+        _save(project, dict(lines=[line_id(ln) for _, ln in standing(project)], kept=[], by={},
+                            since=dt.date.today().isoformat(), kept_shown=True))
+
+
+def lint(project):
+    """A finding when standing lines wait only because the record of approvals is gone or unreadable."""
+    st = state(project)
+    why = "cannot be read" if st.get("broken") else "is missing" if st.get("missing") else ""
+    if not why or not gating(project) or not standing(project):
+        return []
+    return [("W", "wiki/.review.json", "the record of approvals %s, so no rule or gotcha is shown in the header: restore "
+             "the file from Git, or approve the lines again (memcrumbs review)" % why)]
 
 
 def gating(project):
@@ -143,7 +159,7 @@ def digest(project):
         if unreviewed_page(meta):
             srcs = meta.get("sources") or []
             items.append(dict(id=p.stem, what="page", where=project.rel(p), text=str(meta.get("title") or p.stem),
-                              summary=str(meta.get("summary") or ""),
+                              summary=str(meta.get("summary") or ""), person=str(meta.get("person") or ""),
                               sources=", ".join(map(str, srcs if isinstance(srcs, list) else [srcs]))))
     kept = [] if st.get("kept_shown") else [ln.strip() for _, ln in standing(project) if line_id(ln) in set(st.get("kept", []))]
     return items, kept
@@ -160,18 +176,19 @@ def approve(project, ids):
     items, _ = digest(project)
     want = {i.strip() for i in ids.split(",") if i.strip()}
     pick = [it for it in items if "all" in want or it["id"] in want]
-    st = state(project)
-    st.pop("broken", None)
-    st["lines"] = sorted(set(st["lines"]) | {it["id"] for it in pick if it["what"] == "line"})
+    st, who, today = state(project), identity.person(), dt.date.today().isoformat()
+    lines = [it["id"] for it in pick if it["what"] == "line"]
+    st["lines"] = list(st["lines"]) + lines
+    st["by"].update({i: "%s, %s" % (who, today) if who else today for i in lines})
     if "all" in want or "kept" in want:
         st["kept_shown"] = True
-    writeset.write_text(project, _path(project), json.dumps(st, indent=1) + "\n")
-    today = dt.date.today().isoformat()
+    _save(project, st)
     for it in pick:
         if it["what"] == "page":
             p = project.wiki / it["where"][5:] if it["where"].startswith("wiki/") else project.wiki / it["where"]
             text, info = read_doc(p)
-            writeset.write_text(project, p, markdown.set_frontmatter(text, {"reviewed": today}), info)
+            writeset.write_text(project, p, markdown.set_frontmatter(
+                text, {"reviewed": today, "reviewed_by": who or None}), info)
     return pick
 
 
@@ -192,7 +209,10 @@ def command(out, project, approve_ids=None, show_kept=False):
     if not items and not kept:
         out("nothing waits for review")
         return 0
-    from memcrumbs import claude_settings as cs
+    st = state(project)
+    if st.get("missing") or st.get("broken"):
+        out("no approvals are recorded: wiki/.review.json %s. If it was approved before, restore the file from Git; "
+            "otherwise every line below waits" % ("is missing" if st.get("missing") else "cannot be read"))
     if cs.in_claude_code():
         out("%d item(s) wait for review: show each in full to the owner; on their word, memcrumbs review --approve "
             "all (or ID,…), and Claude Code asks them first (skill: memcrumbs-review)" % len(items))
@@ -203,7 +223,9 @@ def command(out, project, approve_ids=None, show_kept=False):
         if it["what"] == "line":
             out("[%s] %s: %s" % (it["id"], it["where"], it["text"]))
         else:
-            out("[%s] %s — %s%s%s" % (it["id"], it["where"], it["text"], " — " + it["summary"] if it["summary"] else "",
+            out("[%s] %s — %s%s%s%s" % (it["id"], it["where"], it["text"],
+                                      " — " + it["summary"] if it["summary"] else "",
+                                      " (an agent, for %s)" % it["person"] if it["person"] else "",
                                       " (sources: %s)" % it["sources"] if it["sources"] else ""))
     if kept:
         if show_kept:
@@ -218,7 +240,6 @@ def command(out, project, approve_ids=None, show_kept=False):
 
 def quarantine(out, project, name, lift=False):
     """Keep a page on disk but out of the index and the header (`--lift` puts it back; humans only)."""
-    from memcrumbs.curate import exact_page
     if lift:
         confirm("lift the quarantine", project, ("quarantine", "--lift"))
     p = exact_page(project, name)

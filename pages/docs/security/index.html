@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security | memcrumbs</title>
+<meta name="description" content="What memcrumbs keeps out of its index and its replies, where it may write, what it can&#x27;t promise, and how to report a fault.">
+<meta name="keywords" content="coding agent memory, project memory, Claude Code memory, CLAUDE.md, AGENTS.md, agent context, project wiki, architecture decision records, runbooks, incident reviews, stale documentation, token use, local-first, CuttleSearch">
+<meta name="author" content="mikedconcepcion">
+<link rel="canonical" href="https://mikedconcepcion.github.io/memcrumbs/docs/security/">
+<link rel="alternate" type="text/markdown" href="../../docs/security.md" title="This page in Markdown">
+<link rel="sitemap" type="application/xml" href="../../sitemap.xml">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../style.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="memcrumbs">
+<meta property="og:title" content="Security | memcrumbs">
+<meta property="og:description" content="What memcrumbs keeps out of its index and its replies, where it may write, what it can&#x27;t promise, and how to report a fault.">
+<meta property="og:url" content="https://mikedconcepcion.github.io/memcrumbs/docs/security/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Security | memcrumbs">
+<meta name="twitter:description" content="What memcrumbs keeps out of its index and its replies, where it may write, what it can&#x27;t promise, and how to report a fault.">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://mikedconcepcion.github.io/memcrumbs/#authors",
+   "name": "mikedconcepcion",
+   "url": "https://github.com/mikedconcepcion"
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "memcrumbs",
+     "item": "https://mikedconcepcion.github.io/memcrumbs/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Security",
+     "item": "https://mikedconcepcion.github.io/memcrumbs/docs/security/"
+    }
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "headline": "Security",
+   "description": "What memcrumbs keeps out of its index and its replies, where it may write, what it can't promise, and how to report a fault.",
+   "url": "https://mikedconcepcion.github.io/memcrumbs/docs/security/",
+   "mainEntityOfPage": "https://mikedconcepcion.github.io/memcrumbs/docs/security/",
+   "dateModified": "2026-12-31",
+   "inLanguage": "en",
+   "author": {
+    "@id": "https://mikedconcepcion.github.io/memcrumbs/#authors"
+   },
+   "about": {
+    "@id": "https://mikedconcepcion.github.io/memcrumbs/#memcrumbs"
+   },
+   "license": "https://www.apache.org/licenses/LICENSE-2.0"
+  }
+ ]
+}
+</script>
+</head>
+<body class="doc">
+<a class="skip" href="#main">Skip to the text</a>
+<header class="top">
+<a class="brand" href="../.././"><img src="../../icon.svg" alt="" width="26" height="26">memcrumbs</a>
+<nav aria-label="Main">
+<a href="../../docs/setup/">Set up</a>
+<a href="../../docs/cli/">Commands</a>
+<a href="../../docs/measured/">Measured</a>
+<a href="https://github.com/mikedconcepcion/memcrumbs">GitHub</a>
+</nav>
+</header>
+
+<div class="frame">
+<nav class="side" aria-label="All pages"><h2>Use it</h2><ul><li><a href="../../docs/setup/">Setting up</a></li><li><a href="../../docs/writing/">Writing good crumbs</a></li><li><a href="../../docs/sharing/">Sharing a wiki</a></li></ul><h2>Look it up</h2><ul><li><a href="../../docs/cli/">Every command</a></li><li><a href="../../docs/config/">Settings</a></li><li><a href="../../docs/plugins/">Plugins</a></li></ul><h2>Decide</h2><ul><li><a href="../../docs/measured/">What we measured</a></li><li><a href="../../docs/security/" aria-current="page">Security</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul></nav>
+<main id="main">
+<p class="copy"><a href="../../docs/security.md">This page in Markdown</a></p>
+
+<h1 id="security">Security</h1>
+<h2 id="what-memcrumbs-promises-and-what-it-does-not">What memcrumbs promises, and what it does not</h2>
+<p>memcrumbs keeps secrets <strong>out</strong> of its index, its output and the files it writes. It is not a secrets manager
+and never holds a secret on purpose.</p>
+<p><strong>Redaction is best effort.</strong> The filter (<code>memcrumbs/redact.py</code>) recognises the shapes in the redaction corpus
+(<code>tests/corpus/redaction.json</code>): key=value pairs whose key ends in a secret word, CLI flags, auth headers,
+credentials in URLs, XML values, bot tokens, private keys and long random strings. It cannot recognise a
+secret that looks like ordinary text (a word-list passphrase under an unusual key, a short password in prose).
+For values you know, add them to the project's deny list with <code>memcrumbs secret-add</code>: it stores only
+<code>sha256:&lt;length&gt;:&lt;hash&gt;</code>, never the value.</p>
+<p>What is enforced:</p>
+<ul>
+<li>Every text that is indexed, printed (text and <code>--json</code>) or written passes the filter. If the filter itself
+  fails, the file is not indexed and the line is not printed (fail closed).</li>
+<li><code>[security] never_index</code> (defaults: <code>.env*</code>, <code>*.pem</code>, <code>*.key</code>, <code>*.p12</code>, <code>id_rsa*</code>, <code>credentials*</code>,
+  <code>secrets.*</code>, <code>.netrc</code>, <code>.pgpass</code>, <code>.npmrc</code>, <code>.pypirc</code>, <code>.ssh/</code>, <code>.aws/</code>, <code>*.tfstate</code> …) keeps whole files out
+  of the index, <code>page</code>, <code>outline</code> and <code>sym --body</code>.</li>
+<li>memcrumbs writes only inside its write set: the project's wiki, its index folder, its <code>secrets.deny</code>, and the
+  files <code>wire</code> names (<code>CLAUDE.md</code>, <code>AGENTS.md</code>, <code>.claude/settings.json</code>, the skill). Any other path raises.</li>
+<li><code>memcrumbs scan PATH</code> checks a folder, a file, an sdist or a wheel; CI runs it on the repo and the built
+  artifacts. Lines containing <code>memcrumbs:allow</code> are intentional test fixtures and are skipped.</li>
+<li><code>check</code> flags instruction-like text in wiki pages (possible prompt injection); search hits from such pages are
+  marked and <code>page</code> prints a warning. Treat flagged text as data.</li>
+<li>Code from a project's folder (<code>plugins/*.py</code>, or a module that is not an installed package) runs only after a yes on
+  this computer, and waits again when it changes. The yes is kept in your user folder, not in the project.</li>
+<li>The owner's review (<code>review --approve</code>, <code>quarantine --lift</code>, <code>plugins --allow</code>, <code>suggest apply</code> outside the wiki) asks for a
+  typed code at a terminal and refuses when it sees an agent's environment (<code>CLAUDECODE</code>, <code>MEMCRUMBS_AGENT</code>).
+  This is a speed bump that keeps an agent from approving its own lines by habit. It is <strong>not</strong> a security
+  boundary: an agent that can run any shell command can get around it, for example by editing the review
+  state file or faking a terminal. The boundary is your agent's permission settings.</li>
+</ul>
+<p><strong>The packages for Windows and Linux on x64 carry one program</strong>, CuttleSearch with CuttleDB, which keeps the index
+(<a href="../../docs/config/#the-index-engine">The index engine</a>). memcrumbs starts it by its full path inside the package, never by a
+name looked up on <code>PATH</code>, and only while a command runs. It opens no network port, and memcrumbs passes it nothing but the
+index, whose text has gone through the filter above. The file is not signed, so a computer with strict rules can refuse it;
+lookups then go on with SQLite. To have no such program at all, install the package without it, which is the same Python
+code: <code>pip install --no-binary memcrumbs memcrumbs</code>. <code>engine = "sqlite"</code> under <code>[index]</code> never starts it.</p>
+<p>memcrumbs runs no service and installs no per-tool-call hooks. Its only network use is asking PyPI for the newest
+release: when you run <code>memcrumbs update</code>, and once a day if you turn on <code>[update] notify</code>. Nothing about your
+projects is sent; the request is a plain read of PyPI's public package index. Its only hook is a
+SessionStart command (<code>memcrumbs -p NAME status --hook</code>), which never fails the session.</p>
+<h2 id="reporting-a-vulnerability">Reporting a vulnerability</h2>
+<p>Please report security problems privately through GitHub's "Report a vulnerability" (Security tab of the
+repository) rather than in a public issue. Include the memcrumbs version, the command, and — for a redaction
+miss — the <em>shape</em> of the leaked value with the value itself replaced. We aim to acknowledge reports within a
+week.</p>
+<h2 id="supported-versions">Supported versions</h2>
+<p>Before 1.0 only the latest release gets fixes. From 1.0, the latest minor release of the current major does.</p>
+
+</main>
+</div>
+<footer>
+<p>memcrumbs 0.6.0, open source under Apache-2.0. Page of 2026-12-31.</p>
+<p><a href="../../llms.txt">llms.txt</a> <a href="../../llms-full.txt">llms-full.txt</a>
+<a href="../../sitemap.xml">sitemap.xml</a> <a href="https://github.com/mikedconcepcion/memcrumbs">Source</a>
+<a href="https://pypi.org/project/memcrumbs/">PyPI</a></p>
+</footer>
+</body>
+</html>

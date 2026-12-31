@@ -4,6 +4,8 @@ and gotchas that cite a file, verdicts first, and code hits and `outline` say "c
 import re
 from pathlib import Path
 
+from memcrumbs import facts, freshness
+
 EXT = ("py|pyw|ps1|psm1|psd1|js|mjs|cjs|ts|tsx|jsx|go|rs|cs|java|kt|rb|php|c|h|cpp|hpp|sql|sh|bash|bat|cmd|toml|json|"
        "jsonc|yaml|yml|ini|cfg|conf|env|xml|csv|md|txt|mq5|mqh|mq4|service|timer|tf|kiln")
 PATH = re.compile(r"(?<![\w/\\.:@~-])((?:[A-Za-z]:[/\\]|~?/)?(?:\.{1,2}[/\\])*+(?:[\w.~-]+[/\\])*+[\w-][\w.-]*\.(?:%s))"
@@ -44,8 +46,7 @@ def rows(path, docs):
 def _matches(store, project, path):
     """Rows citing `path`: a token with folders must be a suffix of the path; a bare name matches by name."""
     p = Path(path)
-    rows = store.db.execute("SELECT token, path, loc, kind, status, title, section FROM cites WHERE target = ?",
-                            (p.name.lower(),)).fetchall()
+    rows = store.cites(p.name.lower())
     if not rows:                                   # the usual case on a code hit: no filesystem calls at all
         return []
     if len(p.parts) == 1 and not p.exists():       # a bare file name: every citation of that name
@@ -84,7 +85,6 @@ def _bound_facts(project, path):
     binds = (getattr(project, "cfg", {}).get("facts", {}) or {}).get("bind") or {}
     if not binds:
         return []
-    from memcrumbs import facts, freshness
     try:
         me = Path(path).resolve()
     except OSError:

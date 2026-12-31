@@ -22,6 +22,7 @@ from pathlib import Path
 
 from memcrumbs import cmd_read, writeset
 from memcrumbs.output import Out, est_tokens
+from memcrumbs.project import exact_page
 from memcrumbs.util import posix, read_doc
 
 
@@ -88,7 +89,6 @@ def default_path(project):
 
 def _target(project, e):
     """A page name or a file, as the path an `expect` holds."""
-    from memcrumbs.curate import exact_page
     try:
         return project.rel(exact_page(project, e))
     except SystemExit:

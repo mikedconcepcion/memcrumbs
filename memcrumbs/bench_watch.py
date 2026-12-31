@@ -12,7 +12,8 @@ import json
 import time
 from pathlib import Path
 
-from memcrumbs import bench, writeset
+from memcrumbs import bench, index, writeset
+from memcrumbs.engine import EngineFailed
 from memcrumbs.util import read_text
 
 TOP = 3
@@ -29,16 +30,12 @@ def _name(project, rel):
 
 
 def _ranks(project, api):
-    from memcrumbs import indexer
-    from memcrumbs.cli import open_store
-    store, _ = open_store(project)
-    if store is None:
-        return None
+    questions = bench.load(bench.default_path(project))
     try:
-        indexer.refresh(project, api, store, wait=5)
-        return [r for r in bench.run(project, store, bench.load(bench.default_path(project))) if not r.get("new")]
-    finally:
-        store.close()
+        with index.fresh(project, api, wait=5) as (store, _):
+            return [r for r in bench.run(project, store, questions) if not r.get("new")]
+    except (SystemExit, EngineFailed):                   # locked, or its engine ended: another day
+        return None
 
 
 def findings(project, api):

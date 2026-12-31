@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from memcrumbs import cli, project as proj, wire
+from memcrumbs import cli, plugin_trust, project as proj, review, wire
 from memcrumbs.output import Out
 
 
@@ -41,13 +41,25 @@ class ProjectCase(unittest.TestCase):
         (self.projects / "t" / "memcrumbs.toml").write_text('name = "t"\nrepos = ["../../repo"]\n', encoding="utf-8")
         (self.wiki / "index.md").write_text("# T\n## Map\n- the map line\n", encoding="utf-8")
         env = {k: v for k, v in os.environ.items() if not k.startswith("MEMCRUMBS_") and k != "CLAUDECODE"}   # a human
-        env["MEMCRUMBS_PROJECTS"] = str(self.projects)
+        env.update({k: os.environ[k] for k in ("MEMCRUMBS_ENGINE", "MEMCRUMBS_CUTTLE") if k in os.environ})  # the suite's
+        env.update(MEMCRUMBS_PROJECTS=str(self.projects), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
         self.env = mock.patch.dict(os.environ, env, clear=True)
         self.env.start()
+        self.user_dir = mock.patch.object(proj, "USER_DIR", root / "user" / ".memcrumbs")    # never the real one
+        self.user_dir.start()
 
     def tearDown(self):
+        self.user_dir.stop()
         self.env.stop()
         self.tmp.cleanup()
+
+    def approve_lines(self):
+        """The standing lines as they are now count as approved, as after `init`."""
+        review.start(proj.resolve("t"))
+
+    def allow_plugins(self):
+        project = proj.resolve("t")
+        plugin_trust.allow(project, plugin_trust.waiting(project))
 
 
 class CliTest(ProjectCase):
