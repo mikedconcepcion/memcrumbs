@@ -1,0 +1,20 @@
+{
+  "name": "memcrumbs",
+  "displayName": "memcrumbs",
+  "description": "Project memory that tells your coding agent how old a fact is, where it came from, and when it may be wrong.",
+  "author": {
+    "name": "mikedconcepcion",
+    "url": "https://github.com/mikedconcepcion"
+  },
+  "homepage": "https://mikedconcepcion.github.io/memcrumbs/",
+  "repository": "https://github.com/mikedconcepcion/memcrumbs",
+  "license": "Apache-2.0",
+  "keywords": [
+    "memory",
+    "wiki",
+    "decisions",
+    "runbooks",
+    "project-knowledge"
+  ],
+  "version": "0.7.0"
+}
