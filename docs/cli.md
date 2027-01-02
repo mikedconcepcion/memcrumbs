@@ -4,7 +4,9 @@ Start with five: [`find`](#find), [`page`](#page), [`about`](#about), [`log`](#l
 here for the day you need it.
 
 `memcrumbs` also answers to `memcrumb`. It works out which project you mean from the folder you are in, and if you have a
-single project it takes that one. Otherwise name it with `-p NAME` or in `$MEMCRUMBS_PROJECT`.
+single project it takes that one. Otherwise name it with `-p NAME` or in `$MEMCRUMBS_PROJECT`. In the
+[Claude Code plugin](adopting.md#the-plugin-or-the-package) Claude has the same commands, and where one differs it says so
+below.
 
 Two options go with every command. `--json` prints one JSON object in place of text, and `--full` takes the limit off the
 output. That limit is about 600 tokens for `find` and 2,000 for the others, counted as four characters to a token, and an
@@ -277,6 +279,9 @@ more than 20,000 files; name those with `--repo`. `init NAME` there makes a wiki
 `--remove` takes everything out of your repositories again, byte for byte, and keeps the wiki. `--delete-wiki` deletes that
 too, after asking.
 
+In the Claude Code plugin step 3 writes no hook and no skills, because the plugin brings them, and leaves the skill offers
+off.
+
 ### wire
 
 `wire [--repo P] [--target claude,agents] [--apply] [--remove] [--user-skill] [--allow]`
@@ -384,6 +389,9 @@ After pip has run, a new process checks that memcrumbs starts, and if pip broke 
 After an upgrade by hand, run `update` once to finish it. No other command uses the network, unless you turn on
 `notify` under `[update]` in the [settings](config.md), which asks PyPI once a day whether there is a newer release.
 
+The Claude Code plugin never goes online. Claude Code updates it (`claude plugin update memcrumbs@memcrumbs`), and `update`
+then only indexes your projects again and refreshes what `wire` added.
+
 ### bench
 
 `bench [QUESTIONS.toml] [--min-recall3 X] [-k N]` · `bench --add "<question>" --expect <page> [--category C]` ·
@@ -423,6 +431,7 @@ It holds the wiki's text, so pass it on as you would the wiki.
 Runs a skill at set times through your system's own scheduler (Task Scheduler on Windows, cron elsewhere). A skill with a
 script in its folder runs the script. Otherwise each run is a Claude Code session that spends tokens, which you accept with
 `--agent`. A skill that pushes, publishes or deploys is never scheduled. The session's opening text names a run that failed.
+This needs memcrumbs from pip, because the plugin's folder changes with every version.
 
 ### reflect
 

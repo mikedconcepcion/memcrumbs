@@ -53,7 +53,7 @@
    "description": "What changed for users in each version of memcrumbs, newest first.",
    "url": "https://mikedconcepcion.github.io/memcrumbs/docs/changelog/",
    "mainEntityOfPage": "https://mikedconcepcion.github.io/memcrumbs/docs/changelog/",
-   "dateModified": "2026-12-31",
+   "dateModified": "2027-01-02",
    "inLanguage": "en",
    "author": {
     "@id": "https://mikedconcepcion.github.io/memcrumbs/#authors"
@@ -83,10 +83,19 @@
 <nav class="side" aria-label="All pages"><h2>Use it</h2><ul><li><a href="../../docs/setup/">Setting up</a></li><li><a href="../../docs/writing/">Writing good crumbs</a></li><li><a href="../../docs/sharing/">Sharing a wiki</a></li></ul><h2>Look it up</h2><ul><li><a href="../../docs/cli/">Every command</a></li><li><a href="../../docs/config/">Settings</a></li><li><a href="../../docs/plugins/">Plugins</a></li></ul><h2>Decide</h2><ul><li><a href="../../docs/measured/">What we measured</a></li><li><a href="../../docs/security/">Security</a></li><li><a href="../../docs/changelog/" aria-current="page">Changelog</a></li></ul></nav>
 <main id="main">
 <p class="copy"><a href="../../docs/changelog.md">This page in Markdown</a></p>
-<details class="toc"><summary>On this page</summary><ul><li><a href="#060--2026-12-31">[0.6.0] — 2026-12-31</a></li><li><a href="#054--2026-10-15">[0.5.4] — 2026-10-15</a></li><li><a href="#053--2026-10-13">[0.5.3] — 2026-10-13</a></li><li><a href="#052--2026-10-13">[0.5.2] — 2026-10-13</a></li><li><a href="#051--2026-10-12">[0.5.1] — 2026-10-12</a></li><li><a href="#050--2026-10-12">[0.5.0] — 2026-10-12</a></li><li><a href="#042--2026-10-12">[0.4.2] — 2026-10-12</a></li><li><a href="#041--2026-10-11">[0.4.1] — 2026-10-11</a></li><li><a href="#040--2026-10-11">[0.4.0] — 2026-10-11</a></li><li><a href="#030--2026-10-11">[0.3.0] — 2026-10-11</a></li><li><a href="#020--2026-10-11-the-first-public-release">[0.2.0] — 2026-10-11, the first public release</a></li><li><a href="#010">[0.1.0]</a></li></ul></details>
+<details class="toc"><summary>On this page</summary><ul><li><a href="#070--2027-01-02">[0.7.0] — 2027-01-02</a></li><li><a href="#060--2026-12-31">[0.6.0] — 2026-12-31</a></li><li><a href="#054--2026-10-15">[0.5.4] — 2026-10-15</a></li><li><a href="#053--2026-10-13">[0.5.3] — 2026-10-13</a></li><li><a href="#052--2026-10-13">[0.5.2] — 2026-10-13</a></li><li><a href="#051--2026-10-12">[0.5.1] — 2026-10-12</a></li><li><a href="#050--2026-10-12">[0.5.0] — 2026-10-12</a></li><li><a href="#042--2026-10-12">[0.4.2] — 2026-10-12</a></li><li><a href="#041--2026-10-11">[0.4.1] — 2026-10-11</a></li><li><a href="#040--2026-10-11">[0.4.0] — 2026-10-11</a></li><li><a href="#030--2026-10-11">[0.3.0] — 2026-10-11</a></li><li><a href="#020--2026-10-11-the-first-public-release">[0.2.0] — 2026-10-11, the first public release</a></li><li><a href="#010">[0.1.0]</a></li></ul></details>
 <h1 id="changelog">Changelog</h1>
 <p>What changed for users, newest first. Versions follow <a href="https://semver.org/">semver</a> from 1.0; before 1.0 the
 command line and config may still change, and every such change is listed here.</p>
+<h2 id="070--2027-01-02">[0.7.0] — 2027-01-02</h2>
+<h3 id="added">Added</h3>
+<ul>
+<li><strong>A Claude Code plugin.</strong> <code>/plugin install memcrumbs --marketplace mikedconcepcion/memcrumbs</code>, then <code>/memcrumbs:setup</code>.
+  It brings the command, the skills and the text at the start of a session, and needs only Python 3.11 or newer. It keeps its
+  index with SQLite, never goes online, and leaves your transcripts alone until you turn that on. It uses the same wikis as
+  the package from pip, and you can have both: <a href="../../docs/setup/#the-plugin-or-the-package">the plugin or the
+  package</a>.</li>
+</ul>
 <h2 id="060--2026-12-31">[0.6.0] — 2026-12-31</h2>
 <h3 id="security">Security</h3>
 <ul>
@@ -129,7 +138,7 @@ command line and config may still change, and every such change is listed here.<
 <li><strong>Lookups no longer wait for git's whole history.</strong> Whether a page's sources changed was asked over the full history
   once a minute, which took seconds in a repository with many commits. Now only the commits since the last look are read.</li>
 </ul>
-<h3 id="added">Added</h3>
+<h3 id="added-1">Added</h3>
 <ul>
 <li><strong>Several people, one wiki.</strong> <code>memcrumbs share --to FOLDER</code> moves a wiki into a Git repository you name, and the others
   run <code>memcrumbs join FOLDER</code> in their clone. What is one computer's own stays out of it: where the code is, the index,
@@ -148,7 +157,7 @@ command line and config may still change, and every such change is listed here.<
 <li>Two people's approvals merge: Git's union merge of <code>.review.json</code> stays valid and holds both.</li>
 </ul>
 <h2 id="054--2026-10-15">[0.5.4] — 2026-10-15</h2>
-<h3 id="added-1">Added</h3>
+<h3 id="added-2">Added</h3>
 <ul>
 <li><strong>Paste error text into <code>find</code> as it is.</strong></li>
 <li>It tries the exact text first, and the message after an exception's name, so a recorded incident leads.</li>
@@ -216,7 +225,7 @@ command line and config may still change, and every such change is listed here.<
   newer yet, changes nothing, and asks you to run it again shortly.</li>
 </ul>
 <h2 id="051--2026-10-12">[0.5.1] — 2026-10-12</h2>
-<h3 id="added-2">Added</h3>
+<h3 id="added-3">Added</h3>
 <ul>
 <li><strong><code>scripts/day0.py</code>:</strong> measures what <code>init</code> alone gives on any repository, with your questions: recall and tokens
   per answer, against reading each answering file whole. The httpx questions and results are in <code>bench/httpx</code>.</li>
@@ -234,7 +243,7 @@ command line and config may still change, and every such change is listed here.<
 <li>The index is rebuilt once, a few seconds, on the first command after the upgrade.</li>
 </ul>
 <h2 id="050--2026-10-12">[0.5.0] — 2026-10-12</h2>
-<h3 id="added-3">Added</h3>
+<h3 id="added-4">Added</h3>
 <ul>
 <li><strong>Approve in the Claude Code session: <code>/memcrumbs-review</code>.</strong> You no longer open a second terminal to approve the
   rules and gotchas the agent drafted.</li>
@@ -295,7 +304,7 @@ command line and config may still change, and every such change is listed here.<
   briefly.</li>
 </ul>
 <h2 id="040--2026-10-11">[0.4.0] — 2026-10-11</h2>
-<h3 id="added-4">Added</h3>
+<h3 id="added-5">Added</h3>
 <ul>
 <li><strong>One-command setup:</strong> <code>cd your-repo &amp;&amp; memcrumbs init</code>. It names the project after the repo and writes a starter
   wiki whose map is drafted from the repo (its README, languages, folders, test command and CI). It indexes the
@@ -331,7 +340,7 @@ command line and config may still change, and every such change is listed here.<
 <h3 id="upgrading-from-020">Upgrading from 0.2.0</h3>
 <p>0.2.0 has no <code>update</code> command: run <code>pip install --upgrade memcrumbs</code>, then <code>memcrumbs update</code> once to finish.</p>
 <h2 id="030--2026-10-11">[0.3.0] — 2026-10-11</h2>
-<h3 id="added-5">Added</h3>
+<h3 id="added-6">Added</h3>
 <ul>
 <li><strong><code>memcrumbs update</code></strong> upgrades to the newest release in one step. It uses the tool that installed memcrumbs
   (pip, pipx or uv), then re-indexes your projects and refreshes the block, skill and allow rules <code>wire</code> put in your
@@ -407,7 +416,7 @@ command line and config may still change, and every such change is listed here.<
 </main>
 </div>
 <footer>
-<p>memcrumbs 0.6.0, open source under Apache-2.0. Page of 2026-12-31.</p>
+<p>memcrumbs 0.7.0, open source under Apache-2.0. Page of 2027-01-02.</p>
 <p><a href="../../llms.txt">llms.txt</a> <a href="../../llms-full.txt">llms-full.txt</a>
 <a href="../../sitemap.xml">sitemap.xml</a> <a href="https://github.com/mikedconcepcion/memcrumbs">Source</a>
 <a href="https://pypi.org/project/memcrumbs/">PyPI</a></p>

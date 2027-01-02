@@ -2,6 +2,12 @@
 
 **Project memory that tells your coding agent how old a fact is, where it came from, and when it may be wrong.**
 
+![A coding agent is asked to retry failed card payments by itself. It looks the idea up with memcrumbs, which answers
+REJECTED on 2026-04-20, and it advises against it, with the reasons.](https://raw.githubusercontent.com/mikedconcepcion/memcrumbs/main/docs/demo.svg)
+
+*A Claude Code session, shortened, in the invented pottery studio of `bench/kiln`. The question says nothing of an
+earlier decision or of memcrumbs.*
+
 Your agent starts every session knowing nothing about your project. It searches, opens files, and works out again
 what it worked out last week. Then it suggests retrying failed card payments, which you tried in April and dropped.
 
@@ -11,6 +17,30 @@ that the code behind it changed two months ago.
 memcrumbs keeps a small wiki for each project, in plain Markdown, and answers from it in a few hundred tokens. Every
 answer names its file and line and the day it was last checked, and carries a warning when the code it describes has
 changed since.
+
+## Start
+
+In Claude Code, on a computer with Python 3.11 or newer:
+
+```text
+/plugin install memcrumbs --marketplace mikedconcepcion/memcrumbs
+/memcrumbs:setup
+```
+
+The first line brings the command, the skills and the opening text of each session. The second makes the wiki for the
+repository you are in, and asks before it changes a file there. If Claude Code doesn't know it yet, type
+`/reload-plugins` first.
+
+With any other agent, or when you want the command in your own terminal too:
+
+```bash
+pip install memcrumbs
+cd /code/myapp && memcrumbs init      # asks before it changes your agent's setup
+```
+
+Either way your docs and code are indexed at once, so `find` answers from the first minute, before you write a page.
+
+## What an answer looks like
 
 ```text
 $ memcrumbs find "retry failed card payments"
@@ -27,23 +57,12 @@ transient. The customer must be the one to press retry. See [[payments]].
 ```
 
 You tried it, the answer was no, and the reason is there to argue with. The page about payments was last checked 91 days
-ago and its code changed 82 days ago, so the agent knows to look before it trusts that page. (Shortened; from the invented
-project in `bench/kiln`.)
+ago and its code changed 82 days ago, so the agent knows to look before it trusts that page. (Shortened; the same studio.)
 
-## Start
-
-```bash
-pip install memcrumbs                 # Python 3.11 or newer
-cd /code/myapp && memcrumbs init      # asks before it changes your agent's setup
-```
-
-`init` indexes your docs and code, so `find` answers from the first minute, before you write a page. We tested that on
+We tried it without a single page too, on
 [httpx](https://github.com/mikedconcepcion/memcrumbs/tree/main/bench/httpx) with 32 questions, written by an
 agent that never saw how the search works. The right place was among the first three answers for 24 of them, at about
 400 tokens an answer.
-
-Its last question is how your agent should work with you. Press Enter and you get a one-page default: small steps, checked
-before "done", ask before anything that is hard to undo. The page is yours to edit, and your own notes can take its place.
 
 ## What it does
 
@@ -60,8 +79,8 @@ before "done", ask before anything that is hard to undo. The page is yours to ed
 
 ## Who it is for
 
-You, if you work with a coding agent on a project that will outlive this week. `init` sets up Claude Code. Any other
-agent that can run a command can use it through an `AGENTS.md` block (`memcrumbs wire --target agents --apply`).
+You, if you work with a coding agent on a project that will outlive this week. Claude Code has the plugin. Any other
+agent that can run a command can use memcrumbs through an `AGENTS.md` block (`memcrumbs wire --target agents --apply`).
 
 It will not record your conversations. You or your agent write down what is worth keeping, a line at a time, and that is
 why the answers stay short:
@@ -75,15 +94,17 @@ memcrumbs incident "Nightly task died" --symptom "no reports since Tuesday" --ca
 ## What it costs you
 
 No service, no account, no model calls. memcrumbs sends nothing about your project anywhere; it goes online to ask PyPI
-for a new release, when you run `memcrumbs update` or have turned that notice on. It needs Python and no other package.
+for a new release, when you run `memcrumbs update` or have turned that notice on. The Claude Code plugin never goes
+online, because Claude Code updates it. Both need Python and no other package.
 Your wiki is a folder of Markdown files, so you can read it, edit it, keep it in Git, and still have all of it on the day
 you stop using memcrumbs.
 
-The index beside it is kept by a small program inside the package,
+In the Claude Code plugin the index beside it is SQLite, which comes with Python, and every file of the plugin can be
+read. In the package from pip a small program keeps the index,
 [CuttleSearch](https://github.com/mikedconcepcion/CuttleSearch) with
 [CuttleDB](https://github.com/mikedconcepcion/CuttleDB), on Windows and Linux (x64). It runs only while a command runs
-and is not signed. Where there is none, or your computer refuses it, memcrumbs uses the SQLite that comes with Python
-and gives the same answers.
+and is not signed. Where there is none, or your computer refuses it, memcrumbs uses SQLite there too and gives the same
+answers.
 
 ## Read more
 

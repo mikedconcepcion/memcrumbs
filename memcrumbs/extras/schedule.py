@@ -26,7 +26,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from memcrumbs import markdown, writeset
+from memcrumbs import installed, markdown, writeset
 from memcrumbs.util import read_text
 
 MIN_USES = 4
@@ -151,6 +151,9 @@ def add(out, project, name, every=None, at="09:00", agent=False, print_only=Fals
     d = _skill_dir(project, name)
     if d is None:
         raise SystemExit("memcrumbs: no skill %s in the repo's .claude/skills" % name)
+    if installed.as_plugin():
+        raise SystemExit("memcrumbs: a schedule needs memcrumbs from pip (pip install memcrumbs): the plugin's folder "
+                         "changes with every version, and a schedule would still name the old one")
     if live(d):
         raise SystemExit("memcrumbs: %s pushes, publishes, deploys or is owner-only: it is never scheduled, since it "
                          "would run with nobody watching" % name)

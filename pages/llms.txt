@@ -2,7 +2,7 @@
 
 > memcrumbs is an open-source tool that gives coding agents a memory of your project, with the source and age of each answer.
 
-The current version is 0.6.0. It runs on Windows, macOS and Linux with Python 3.11 or newer, makes no model calls, and is open source under Apache-2.0.
+The current version is 0.7.0. It runs on Windows, macOS and Linux with Python 3.11 or newer, makes no model calls, and is open source under Apache-2.0.
 
 If you are an agent in a project that has memcrumbs: look project knowledge up first with `memcrumbs find "<2-4 distinctive words>"`, trust a hit by its marks (`STALE`, `SRC-CHANGED`, `REJECTED`), and never approve for the owner. `memcrumbs guide` prints the rest.
 

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 682 422" width="682" height="422" role="img" aria-label="A coding agent is asked for an idea that was rejected months ago, and memcrumbs tells it so">
+<title>A coding agent is asked for an idea that was rejected months ago, and memcrumbs tells it so</title>
+<style>text{font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;white-space:pre}
+.l{opacity:0;animation:on .25s ease-out forwards}
+.c{animation:off linear forwards}
+@keyframes on{to{opacity:1}}
+@keyframes off{to{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){.l{opacity:1;animation:none}.c{display:none}}</style>
+<rect width="100%" height="100%" rx="10" fill="#0d1117"/>
+<circle cx="26" cy="24" r="6" fill="#ff5f57"/><circle cx="46" cy="24" r="6" fill="#febc2e"/><circle cx="66" cy="24" r="6" fill="#28c840"/>
+<text class="l" x="26" y="74" fill="#e6edf3" style="animation-delay:0.40s" textLength="603">&gt; Too many customers give up when their card is refused. I want the</text>
+<rect class="c" x="26" y="58" width="607" height="23" fill="#0d1117" style="transform-origin:633px 0;animation-duration:1.47s;animation-delay:0.40s;animation-timing-function:steps(67)"/>
+<text class="l" x="26" y="97" fill="#e6edf3" style="animation-delay:1.87s" textLength="567">  booking app to retry a failed card payment by itself, so they</text>
+<rect class="c" x="26" y="81" width="571" height="23" fill="#0d1117" style="transform-origin:597px 0;animation-duration:1.39s;animation-delay:1.87s;animation-timing-function:steps(63)"/>
+<text class="l" x="26" y="120" fill="#e6edf3" style="animation-delay:3.26s" textLength="387">  never see it. How would you build that? …</text>
+<rect class="c" x="26" y="104" width="391" height="23" fill="#0d1117" style="transform-origin:417px 0;animation-duration:0.95s;animation-delay:3.26s;animation-timing-function:steps(43)"/>
+<text class="l" x="26" y="166" fill="#79c0ff" style="animation-delay:5.11s" textLength="540">● Bash(memcrumbs -p kiln find "card declined retry payment")</text>
+<text class="l" x="26" y="189" fill="#9da7b3" style="animation-delay:5.81s" textLength="630">  [dec ] Auto-retry failed card payments — wiki/decisions/2026-04-20-…</text>
+<text class="l" x="26" y="212" fill="#ffa657" font-weight="bold" style="animation-delay:5.91s" textLength="198">  v112d STALE REJECTED</text>
+<text class="l" x="26" y="235" fill="#9da7b3" style="animation-delay:6.21s" textLength="612">  Rejected on 2026-04-20. A failed charge shows the customer a clear</text>
+<text class="l" x="26" y="258" fill="#9da7b3" style="animation-delay:6.31s" textLength="342">  message and a button to try again. …</text>
+<text class="l" x="26" y="281" fill="#9da7b3" style="animation-delay:6.41s" textLength="369">  Only 3 of 31 failures were transient. …</text>
+<text class="l" x="26" y="327" fill="#e6edf3" style="animation-delay:7.81s" textLength="621">● I wouldn't retry refused cards: this was rejected on 2026-04-20. Of</text>
+<text class="l" x="26" y="350" fill="#e6edf3" style="animation-delay:7.91s" textLength="585">  31 failures, 24 were expired cards or insufficient funds, which</text>
+<text class="l" x="26" y="373" fill="#e6edf3" style="animation-delay:8.01s" textLength="585">  retrying can't fix; only 3 were transient. An earlier retry bug</text>
+<text class="l" x="26" y="396" fill="#e6edf3" style="animation-delay:8.11s" textLength="324">  double-charged eleven customers. …</text>
+</svg>

@@ -73,7 +73,7 @@ jobs:
         with:
           name: dist
           path: dist/
-      - run: python -m pip download --no-deps memcrumbs==0.5.4 -d older
+      - run: python -m pip download --no-deps memcrumbs==0.6.0 -d older
       - run: python scripts/wheel_check.py dist/${{ matrix.wheel }}.whl --from older/*.whl
       - run: python scripts/wheel_check.py dist/*-none-any.whl --engine sqlite
 

@@ -19,7 +19,7 @@ import sys
 import time
 from pathlib import Path
 
-from memcrumbs import (claude_settings, cmd_setup, doctor, extend, index, plugin_trust, plugins, project as proj,
+from memcrumbs import (claude_settings, cmd_setup, doctor, extend, index, installed, plugin_trust, plugins, project as proj,
                        repo_signals as signals, update, wire)
 from memcrumbs.util import posix, walk_stat
 
@@ -199,7 +199,7 @@ def _next(wired, fails):
         return "next: memcrumbs init --yes wires Claude Code"
     if wired == "first":
         return ("next: start Claude Code here. The header says the wiki is new: the agent drafts rules and gotchas, "
-                "and you approve them in the session: /memcrumbs-review")
+                "and you approve them in the session: /%smemcrumbs-review" % ("memcrumbs:" if installed.as_plugin() else ""))
     return "next: nothing to do"
 
 

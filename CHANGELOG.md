@@ -3,6 +3,16 @@
 What changed for users, newest first. Versions follow [semver](https://semver.org/) from 1.0; before 1.0 the
 command line and config may still change, and every such change is listed here.
 
+## [0.7.0] — 2027-01-02
+
+### Added
+
+- **A Claude Code plugin.** `/plugin install memcrumbs --marketplace mikedconcepcion/memcrumbs`, then `/memcrumbs:setup`.
+  It brings the command, the skills and the text at the start of a session, and needs only Python 3.11 or newer. It keeps its
+  index with SQLite, never goes online, and leaves your transcripts alone until you turn that on. It uses the same wikis as
+  the package from pip, and you can have both: [the plugin or the
+  package](docs/adopting.md#the-plugin-or-the-package).
+
 ## [0.6.0] — 2026-12-31
 
 ### Security

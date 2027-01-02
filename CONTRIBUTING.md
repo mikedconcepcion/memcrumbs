@@ -41,6 +41,8 @@ memcrumbs scan .                                  # no secret-like values in the
 - `memcrumbs/extras/` holds what goes beyond looking up and keeping knowledge: offers from repeated work, skills and their
   schedule, counted gotchas, the development reference, the dashboard. An extra may use the core. The core knows only the
   places where an extra may attach (`memcrumbs/extend.py`), and a test runs it with the folder deleted.
+- `plugin/` is what the Claude Code plugin adds to the package. `python scripts/plugin.py --out DIR` builds the whole of it,
+  and `claude --plugin-dir DIR` tries it. `memcrumbs/installed.py` says in which of the two the program runs.
 
 Before you open a pull request:
 

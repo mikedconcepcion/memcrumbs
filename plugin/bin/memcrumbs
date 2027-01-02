@@ -1,0 +1,15 @@
+#!/bin/sh
+# Runs the memcrumbs of this plugin with the first Python 3.11 or newer on this computer. Nothing is downloaded.
+here=$(dirname "$0")/..
+pythons="python3 python3.14 python3.13 python3.12 python3.11 python"
+if [ "$OS" = Windows_NT ]; then pythons="python py python3"; fi
+for python in $pythons; do
+  command -v "$python" >/dev/null 2>&1 || continue
+  "$python" "$here/start.py" "$0" "$@"
+  code=$?
+  # 97: that Python is older than 3.11. 49: the Microsoft Store's placeholder, which is no Python.
+  if [ $code -ne 97 ] && [ $code -ne 49 ]; then exit $code; fi
+done
+echo "memcrumbs needs Python 3.11 or newer and found none. Tell the user: https://www.python.org/downloads/"
+case " $* " in *" --hook "*) exit 0 ;; esac
+exit 3

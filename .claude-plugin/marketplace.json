@@ -1,0 +1,12 @@
+{
+  "name": "memcrumbs",
+  "owner": {"name": "mikedconcepcion"},
+  "description": "memcrumbs: project memory for coding agents",
+  "plugins": [
+    {
+      "name": "memcrumbs",
+      "description": "Project memory that tells your coding agent how old a fact is, where it came from, and when it may be wrong.",
+      "source": {"source": "github", "repo": "mikedconcepcion/memcrumbs", "ref": "plugin"}
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Each session opens with the project's standing rules, its map and its worst traps.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/memcrumbs\" status --hook",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

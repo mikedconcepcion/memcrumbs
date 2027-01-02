@@ -16,8 +16,8 @@ import sys
 import time
 from pathlib import Path
 
-from memcrumbs import (__version__, bench, claude_settings, engines, extend, header, plan, update, update_install,
-                       usage)
+from memcrumbs import (__version__, bench, claude_settings, engines, extend, header, installed, plan, update,
+                       update_install, usage)
 from memcrumbs.engine import EngineFailed, IndexBroken, Locked
 from memcrumbs.lint import DEPRECATED
 from memcrumbs.project import BROKEN
@@ -45,6 +45,10 @@ def _environment():
            dict(sqlite=sqlite3.sqlite_version, fts5=fts))
     yield ("ok" if sys.version_info >= (3, 11) else "fail", "python", "Python %s on %s" % (
         platform.python_version(), platform.platform(terse=True)), dict(python=platform.python_version(), os=sys.platform))
+    if installed.as_plugin():
+        yield ("ok", "on PATH", "memcrumbs %s is a Claude Code plugin: its sessions have the command" % __version__,
+               dict(on_path=None))
+        return
     exe = shutil.which("memcrumbs")
     if not exe:
         yield ("fail", "on PATH", "`memcrumbs` is not on PATH: the SessionStart hook cannot run", dict(on_path=False))
@@ -182,6 +186,22 @@ def _header_hook(argv):
     return rest == ["status", "--hook"]
 
 
+def _timed_hook(cmd, repo, shown):
+    """Run the header hook for real in this repo: its exit code, time and size."""
+    t0 = time.perf_counter()
+    try:
+        r = subprocess.run(cmd, cwd=str(repo), capture_output=True, text=True, encoding="utf-8",
+                           timeout=HOOK_FAIL_MS / 1000 * 3, env=dict(os.environ, MEMCRUMBS_AGENT="1"))
+        ms, code, size = (time.perf_counter() - t0) * 1000, r.returncode, len(r.stdout)
+    except subprocess.TimeoutExpired:
+        ms, code, size = HOOK_FAIL_MS * 3, -1, 0
+    cap = header.HARD_CAP_TOKENS * 4 + 400
+    bad = code != 0 or ms > HOOK_FAIL_MS or size > cap or size == 0
+    return ("fail" if bad else "warn" if ms > HOOK_SLOW_MS else "ok", "hook",
+            "`%s` in %s: exit %d, %d ms, ≈ %d tokens" % (shown, repo.name, code, ms, (size + 3) // 4),
+            dict(hook_ok=not bad, hook_ms=round(ms), hook_tokens=(size + 3) // 4))
+
+
 def _hooks(project):
     found = False
     for repo in project.repos:
@@ -192,7 +212,7 @@ def _hooks(project):
             continue
         cmds = [h.get("command", "") for e in (data.get("hooks") or {}).get("SessionStart") or [] if isinstance(e, dict)
                 for h in e.get("hooks") or [] if isinstance(h, dict) and str(h.get("command", "")).startswith("memcrumbs ")]
-        if cmds:
+        if cmds or installed.as_plugin():
             missing = claude_settings.missing_allow(data, project)
             yield ("warn" if missing else "ok", "allow rules", "%d of %d read-only lookup rules missing: each lookup asks "
                    "for approval and agents fall back to grep — memcrumbs wire --allow --apply" % (
@@ -212,19 +232,12 @@ def _hooks(project):
             if not exe:
                 yield "fail", "hook", "`%s`: %s is not on PATH" % (cmd, argv[0]), dict(hook_ok=False)
                 continue
-            t0 = time.perf_counter()
-            try:
-                r = subprocess.run([exe] + argv[1:], cwd=str(repo), capture_output=True, text=True, encoding="utf-8",
-                                   timeout=HOOK_FAIL_MS / 1000 * 3, env=dict(os.environ, MEMCRUMBS_AGENT="1"))
-                ms, code, size = (time.perf_counter() - t0) * 1000, r.returncode, len(r.stdout)
-            except subprocess.TimeoutExpired:
-                ms, code, size = HOOK_FAIL_MS * 3, -1, 0
-            cap = header.HARD_CAP_TOKENS * 4 + 400
-            bad = code != 0 or ms > HOOK_FAIL_MS or size > cap or size == 0
-            yield ("fail" if bad else "warn" if ms > HOOK_SLOW_MS else "ok", "hook",
-                   "`%s` in %s: exit %d, %d ms, ≈ %d tokens" % (cmd, repo.name, code, ms, (size + 3) // 4),
-                   dict(hook_ok=not bad, hook_ms=round(ms), hook_tokens=(size + 3) // 4))
-    if not found:
+            yield _timed_hook([exe] + argv[1:], repo, cmd)
+    if not found and installed.as_plugin():
+        for repo in map(Path, project.repos[:1]):
+            args = ["-p", project.name, "status", "--hook"]
+            yield _timed_hook(installed.command() + args, repo, "the plugin's session header")
+    elif not found:
         yield "warn", "hook", "no SessionStart hook in any repo: memcrumbs wire --apply", dict(hook_ok=None)
 
 

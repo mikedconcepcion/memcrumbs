@@ -25,7 +25,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from memcrumbs import __version__, update_install, writeset
+from memcrumbs import __version__, installed, update_install, writeset
 
 INDEX = "https://pypi.org/pypi/memcrumbs/json"
 CHANGELOG = "https://github.com/mikedconcepcion/memcrumbs/blob/main/CHANGELOG.md"
@@ -88,7 +88,7 @@ def _stored(project):
 
 def maybe_check(project):
     """With `[update] notify = true`: ask PyPI at most once a day, after a slow command. Never fails the command."""
-    if not notify_on(project) or os.environ.get("MEMCRUMBS_NO_USAGE"):
+    if not notify_on(project) or os.environ.get("MEMCRUMBS_NO_USAGE") or installed.as_plugin():
         return
     st = _stored(project)
     if time.time() - float(st.get("checked") or 0) < DAY:
@@ -111,7 +111,7 @@ def header_line(project):
     if done:
         return "memcrumbs was upgraded to %s; the wiring is from %s: run memcrumbs update to finish (index, wire)" % (
             __version__, done)
-    if not notify_on(project):
+    if not notify_on(project) or installed.as_plugin():
         return ""
     latest = _stored(project).get("latest")
     return "memcrumbs %s is available (you have %s): memcrumbs update" % (latest, __version__) if newer(latest) else ""
@@ -171,7 +171,7 @@ def wired(project):
 
 def _run(argv, timeout=900):
     """Run `python -m memcrumbs ARGS` in a new process, so the upgraded code does the work."""
-    r = subprocess.run([sys.executable, "-m", "memcrumbs"] + argv, capture_output=True, text=True, encoding="utf-8",
+    r = subprocess.run(installed.command() + argv, capture_output=True, text=True, encoding="utf-8",
                        errors="replace", timeout=timeout)
     tail = (r.stdout.strip().splitlines() or r.stderr.strip().splitlines() or [""])[-1]
     return r.returncode, tail
@@ -200,7 +200,18 @@ def finish(out, projects, args):
     return todo
 
 
+def _plugin(out, args, projects):
+    """In the Claude Code plugin: nothing is asked and nothing installed here, only what an update left to do."""
+    out.set(current=__version__, installer="plugin")
+    out("memcrumbs %s is a Claude Code plugin, and Claude Code updates it: %s" % (__version__, installed.UPDATE))
+    if not args.check:
+        finish(out, projects, args)
+    return 0
+
+
 def command(out, args, projects):
+    if installed.as_plugin():
+        return _plugin(out, args, projects)
     try:
         latest = latest_release()
     except (OSError, ValueError) as e:
