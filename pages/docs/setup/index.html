@@ -53,7 +53,7 @@
    "description": "Set up memcrumbs in a repository with two commands, write the first pages, and see whether your agent's lookups find them.",
    "url": "https://mikedconcepcion.github.io/memcrumbs/docs/setup/",
    "mainEntityOfPage": "https://mikedconcepcion.github.io/memcrumbs/docs/setup/",
-   "dateModified": "2026-12-31",
+   "dateModified": "2027-01-02",
    "inLanguage": "en",
    "author": {
     "@id": "https://mikedconcepcion.github.io/memcrumbs/#authors"
@@ -89,9 +89,15 @@
 your coding agent. Steps marked <strong>(ask the owner)</strong> change the computer or how the agent works, so an agent should have your
 yes before it takes them.</p>
 <h2 id="in-two-commands-ask-the-owner">In two commands (ask the owner)</h2>
-<pre><code class="language-bash">pip install memcrumbs                 # Python 3.11 or newer
+<p>In Claude Code, with Python 3.11 or newer on the computer:</p>
+<pre><code class="language-text">/plugin install memcrumbs --marketplace mikedconcepcion/memcrumbs
+/memcrumbs:setup
+</code></pre>
+<p>With any other agent, or to have the command in your own terminal:</p>
+<pre><code class="language-bash">pip install memcrumbs
 cd /code/myapp &amp;&amp; memcrumbs init
 </code></pre>
+<p><code>/memcrumbs:setup</code> has Claude run <code>memcrumbs init</code> for you, so both ways do the same.</p>
 <p><code>init</code> names the project after the repository, writes a starter wiki with a map drafted from your README and folders, and
 indexes your code and documents. It then lists what it would add to Claude Code's setup and does that after one yes. At the
 end it checks the whole of it with <code>memcrumbs doctor</code>.</p>
@@ -101,6 +107,52 @@ end it checks the whole of it with <code>memcrumbs doctor</code>.</p>
 byte, and keeps the wiki. Running <code>init</code> again repairs and upgrades.</p>
 <p>The wiki and its settings are yours and never lie in the memcrumbs package. They are in <code>~/.memcrumbs/projects/&lt;name&gt;/</code>, or
 where <a href="../../docs/config/#where-projects-live">you say</a>.</p>
+<h3 id="the-plugin-or-the-package">The plugin or the package?</h3>
+<p>They are the same program and use the same wikis, and you can have both.</p>
+<div class="wide"><table>
+<thead>
+<tr>
+<th></th>
+<th>Claude Code plugin</th>
+<th><code>pip install memcrumbs</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>For</td>
+<td>Claude Code</td>
+<td>Claude Code, other agents, your own terminal</td>
+</tr>
+<tr>
+<td>In your repository</td>
+<td>a block in <code>CLAUDE.md</code>, rules in <code>.claude/settings.json</code></td>
+<td>these, and a session hook and two skills</td>
+</tr>
+<tr>
+<td>The review</td>
+<td><code>/memcrumbs:memcrumbs-review</code></td>
+<td><code>/memcrumbs-review</code></td>
+</tr>
+<tr>
+<td>Skill offers from your transcripts</td>
+<td>off until you <a href="../../docs/config/">turn them on</a></td>
+<td>part of the question <code>init</code> asks</td>
+</tr>
+<tr>
+<td>The index</td>
+<td>SQLite</td>
+<td>CuttleSearch with CuttleDB where its program runs, else SQLite</td>
+</tr>
+<tr>
+<td>Updates</td>
+<td>by Claude Code</td>
+<td><code>memcrumbs update</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Claude Code before version 2.1.275 takes two lines for the install: <code>/plugin marketplace add mikedconcepcion/memcrumbs</code>,
+then <code>/plugin install memcrumbs@memcrumbs</code>. On Windows the text at the start of a session needs
+<a href="https://git-scm.com/download/win">Git for Windows</a>.</p>
 <h2 id="the-first-pages">The first pages</h2>
 <p>Three short pages do most of the work, because every session starts with their top part. If you have ten minutes, spend them
 here.</p>
@@ -169,7 +221,7 @@ paths, names or text of yours.</p>
 </main>
 </div>
 <footer>
-<p>memcrumbs 0.6.0, open source under Apache-2.0. Page of 2026-12-31.</p>
+<p>memcrumbs 0.7.0, open source under Apache-2.0. Page of 2027-01-02.</p>
 <p><a href="../../llms.txt">llms.txt</a> <a href="../../llms-full.txt">llms-full.txt</a>
 <a href="../../sitemap.xml">sitemap.xml</a> <a href="https://github.com/mikedconcepcion/memcrumbs">Source</a>
 <a href="https://pypi.org/project/memcrumbs/">PyPI</a></p>

@@ -37,8 +37,8 @@
    "description": "memcrumbs is an open-source tool that gives coding agents a memory of your project, with the source and age of each answer.",
    "applicationCategory": "DeveloperApplication",
    "url": "https://mikedconcepcion.github.io/memcrumbs/",
-   "softwareVersion": "0.6.0",
-   "dateModified": "2026-12-31",
+   "softwareVersion": "0.7.0",
+   "dateModified": "2027-01-02",
    "downloadUrl": "https://pypi.org/project/memcrumbs/",
    "isAccessibleForFree": true,
    "operatingSystem": "Windows, macOS, Linux",
@@ -73,7 +73,7 @@
      "name": "Which coding agents does it work with?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Claude Code is set up by memcrumbs init: a block in CLAUDE.md, the opening text of each session, two skills, and prompts that ask you before anything is approved. Any other agent that can run a command can use memcrumbs through a block in AGENTS.md, which memcrumbs wire --target agents --apply writes."
+      "text": "Claude Code has a plugin, which you install with /plugin install memcrumbs --marketplace mikedconcepcion/memcrumbs. It brings the command, the opening text of each session and the skills, and /memcrumbs:setup sets a repository up. Any other agent that can run a command can use memcrumbs through a block in AGENTS.md, which memcrumbs wire --target agents --apply writes."
      }
     },
     {
@@ -97,7 +97,7 @@
      "name": "Does it need a database or a server?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "No. The index is a file beside your wiki that memcrumbs can make again at any time. On Windows and Linux (x64) a small program inside the package keeps it, CuttleSearch with CuttleDB, which runs only while a command runs and opens no port. Everywhere else, or if you prefer it, the index is SQLite, which is part of Python."
+      "text": "No. The index is a file beside your wiki that memcrumbs can make again at any time. In the Claude Code plugin it is SQLite, which is part of Python. In the package from pip, on Windows and Linux (x64), a small program keeps it, CuttleSearch with CuttleDB, which runs only while a command runs and opens no port. Everywhere else, or if you prefer it, the index is SQLite, which is part of Python."
      }
     },
     {
@@ -105,7 +105,7 @@
      "name": "Will a virus scanner or my company's computer object to it?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "It may, because the program in the Windows and Linux packages is not signed, and strict rules can refuse any program they don't know. memcrumbs then goes on with SQLite, gives the same answers, and memcrumbs doctor says what happened. There is also a package without that program."
+      "text": "The Claude Code plugin has no compiled program in it. The Windows and Linux packages from pip do, and it may, because that program is not signed, and strict rules can refuse any program they don't know. memcrumbs then goes on with SQLite, gives the same answers, and memcrumbs doctor says what happened. There is also a package without that program."
      }
     },
     {
@@ -175,6 +175,9 @@ short answer with its file, its line and its age.</p>
 <p>It exists because of the second time. In April a pottery studio's booking app retried card payments that had failed, and
 eleven customers were charged twice. The studio took it out again. In August its agent, which knows nothing of April,
 suggests retrying failed card payments, and writes good code for it.</p>
+<p>With memcrumbs the agent looks first. This is a session in that studio's project, shortened:</p>
+<p><img alt="The owner asks for failed card payments to be retried automatically. The agent looks the idea up with memcrumbs, which
+answers REJECTED on 2026-04-20, and it advises against it, with the reasons." src="https://mikedconcepcion.github.io/memcrumbs/demo.svg" /></p>
 <p>Notes help until they go out of date, because an agent believes an old page as readily as a new one. So memcrumbs keeps two
 dates for each page, the day somebody last checked it and the day the code it describes last changed. When the second is
 the later one, the answer says so.</p>
@@ -244,10 +247,19 @@ right place among the first three answers.</p>
 answered the same questions with it and without it, at about the same cost. It is for what the code can't tell, and
 how much that is worth we have <a href="docs/measured/#does-it-make-an-agent-better-or-cheaper">not shown yet</a>.</p>
 <h2 id="start">Start</h2>
-<pre><code class="language-bash">pip install memcrumbs                 # Python 3.11 or newer
+<p>In Claude Code, on a computer with Python 3.11 or newer:</p>
+<pre><code class="language-text">/plugin install memcrumbs --marketplace mikedconcepcion/memcrumbs
+/memcrumbs:setup
+</code></pre>
+<p>The first line brings the command, the skills and the opening text of each session. The second makes the wiki for the
+repository you are in, and asks before it changes a file there. If Claude Code doesn't know it yet, type
+<code>/reload-plugins</code> first.</p>
+<p>With any other agent, or when you want the command in your own terminal too:</p>
+<pre><code class="language-bash">pip install memcrumbs
 cd /code/myapp &amp;&amp; memcrumbs init      # asks before it changes your agent's setup
 </code></pre>
-<p><code>init</code> asks before it changes your agent's setup, and <code>memcrumbs init --remove</code> puts every file back, byte for byte. The
+<p>Either way your docs and code are indexed at once, so <code>find</code> answers from the first minute, before you write a page.</p>
+<p><code>memcrumbs init --remove</code> puts every file back, byte for byte. The
 <a href="docs/setup/">guide</a> has the first week.</p>
 <h2 id="session">What happens in a session?</h2>
 <ol>
@@ -256,7 +268,7 @@ cd /code/myapp &amp;&amp; memcrumbs init      # asks before it changes your agen
    prints the whole page or section when the first answer is clear.</li>
 <li>Before it changes a file, <code>memcrumbs about payments.py</code> lists the decisions and incidents that name it.</li>
 <li>When something was decided or broke, the agent writes it down, with a page for each decision and each incident.</li>
-<li>You read what it wrote with <code>/memcrumbs-review</code>. Until you approve a rule, no other session sees it.</li>
+<li>You read what it wrote with <code>/memcrumbs-review</code> (in the plugin <code>/memcrumbs:memcrumbs-review</code>). Until you approve a rule, no other session sees it.</li>
 </ol>
 <h2 id="cost">What does it cost?</h2>
 <p>About 1,000 tokens when a session opens, about 400 for an answer, and about 800 for the skill that tells Claude Code
@@ -271,15 +283,15 @@ one thing, to ask PyPI whether there is a new release, when you run <code>memcru
 <a href="docs/security/">security page</a> says what this one misses.</p>
 <h2 id="faq">Questions people ask</h2>
 <h3 id="which-coding-agents-does-it-work-with">Which coding agents does it work with?</h3>
-<p>Claude Code is set up by memcrumbs init: a block in CLAUDE.md, the opening text of each session, two skills, and prompts that ask you before anything is approved. Any other agent that can run a command can use memcrumbs through a block in AGENTS.md, which memcrumbs wire --target agents --apply writes.</p>
+<p>Claude Code has a plugin, which you install with /plugin install memcrumbs --marketplace mikedconcepcion/memcrumbs. It brings the command, the opening text of each session and the skills, and /memcrumbs:setup sets a repository up. Any other agent that can run a command can use memcrumbs through a block in AGENTS.md, which memcrumbs wire --target agents --apply writes.</p>
 <h3 id="how-is-it-different-from-claude-codes-own-memory">How is it different from Claude Code's own memory?</h3>
 <p>Claude Code's memory is notes it writes for itself, and it loads the beginning of them into each session. memcrumbs keeps pages that you can approve, searches them when a question comes up, and marks the ones that may be out of date. You can use both, and memcrumbs suggest offers to turn a note that the wiki already holds into a pointer to the page.</p>
 <h3 id="is-it-of-any-use-before-i-have-written-a-page">Is it of any use before I have written a page?</h3>
 <p>Yes, because it also searches the documents and the code you already have. On httpx, a public Python project, 24 of 32 questions written by an agent that had never seen how the search works found the right place among the first three answers, with no wiki page at all.</p>
 <h3 id="does-it-need-a-database-or-a-server">Does it need a database or a server?</h3>
-<p>No. The index is a file beside your wiki that memcrumbs can make again at any time. On Windows and Linux (x64) a small program inside the package keeps it, CuttleSearch with CuttleDB, which runs only while a command runs and opens no port. Everywhere else, or if you prefer it, the index is SQLite, which is part of Python.</p>
+<p>No. The index is a file beside your wiki that memcrumbs can make again at any time. In the Claude Code plugin it is SQLite, which is part of Python. In the package from pip, on Windows and Linux (x64), a small program keeps it, CuttleSearch with CuttleDB, which runs only while a command runs and opens no port. Everywhere else, or if you prefer it, the index is SQLite, which is part of Python.</p>
 <h3 id="will-a-virus-scanner-or-my-companys-computer-object-to-it">Will a virus scanner or my company's computer object to it?</h3>
-<p>It may, because the program in the Windows and Linux packages is not signed, and strict rules can refuse any program they don't know. memcrumbs then goes on with SQLite, gives the same answers, and memcrumbs doctor says what happened. There is also a package without that program.</p>
+<p>The Claude Code plugin has no compiled program in it. The Windows and Linux packages from pip do, and it may, because that program is not signed, and strict rules can refuse any program they don't know. memcrumbs then goes on with SQLite, gives the same answers, and memcrumbs doctor says what happened. There is also a package without that program.</p>
 <h3 id="can-several-people-share-one-wiki">Can several people share one wiki?</h3>
 <p>Yes, through a Git repository you already have. When two people add to the same page, both lines stay. When both change the same line, Git stops and you choose.</p>
 <h3 id="what-happens-to-my-notes-if-i-stop-using-it">What happens to my notes if I stop using it?</h3>
@@ -294,7 +306,7 @@ the short version.</p>
 </main>
 </div>
 <footer>
-<p>memcrumbs 0.6.0, open source under Apache-2.0. Page of 2026-12-31.</p>
+<p>memcrumbs 0.7.0, open source under Apache-2.0. Page of 2027-01-02.</p>
 <p><a href="llms.txt">llms.txt</a> <a href="llms-full.txt">llms-full.txt</a>
 <a href="sitemap.xml">sitemap.xml</a> <a href="https://github.com/mikedconcepcion/memcrumbs">Source</a>
 <a href="https://pypi.org/project/memcrumbs/">PyPI</a></p>

@@ -6,10 +6,21 @@ yes before it takes them.
 
 ## In two commands (ask the owner)
 
+In Claude Code, with Python 3.11 or newer on the computer:
+
+```text
+/plugin install memcrumbs --marketplace mikedconcepcion/memcrumbs
+/memcrumbs:setup
+```
+
+With any other agent, or to have the command in your own terminal:
+
 ```bash
-pip install memcrumbs                 # Python 3.11 or newer
+pip install memcrumbs
 cd /code/myapp && memcrumbs init
 ```
+
+`/memcrumbs:setup` has Claude run `memcrumbs init` for you, so both ways do the same.
 
 `init` names the project after the repository, writes a starter wiki with a map drafted from your README and folders, and
 indexes your code and documents. It then lists what it would add to Claude Code's setup and does that after one yes. At the
@@ -23,6 +34,23 @@ byte, and keeps the wiki. Running `init` again repairs and upgrades.
 
 The wiki and its settings are yours and never lie in the memcrumbs package. They are in `~/.memcrumbs/projects/<name>/`, or
 where [you say](https://mikedconcepcion.github.io/memcrumbs/docs/config.md#where-projects-live).
+
+### The plugin or the package?
+
+They are the same program and use the same wikis, and you can have both.
+
+| | Claude Code plugin | `pip install memcrumbs` |
+|---|---|---|
+| For | Claude Code | Claude Code, other agents, your own terminal |
+| In your repository | a block in `CLAUDE.md`, rules in `.claude/settings.json` | these, and a session hook and two skills |
+| The review | `/memcrumbs:memcrumbs-review` | `/memcrumbs-review` |
+| Skill offers from your transcripts | off until you [turn them on](https://mikedconcepcion.github.io/memcrumbs/docs/config.md) | part of the question `init` asks |
+| The index | SQLite | CuttleSearch with CuttleDB where its program runs, else SQLite |
+| Updates | by Claude Code | `memcrumbs update` |
+
+Claude Code before version 2.1.275 takes two lines for the install: `/plugin marketplace add mikedconcepcion/memcrumbs`,
+then `/plugin install memcrumbs@memcrumbs`. On Windows the text at the start of a session needs
+[Git for Windows](https://git-scm.com/download/win).
 
 ## The first pages
 

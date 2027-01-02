@@ -13,7 +13,7 @@ import json
 import re
 from pathlib import Path
 
-from memcrumbs import writeset
+from memcrumbs import installed, writeset
 from memcrumbs.util import newline_of, read_doc, read_text
 
 WINDOW_DAYS = 30
@@ -246,8 +246,9 @@ def switch(project, on):
 
 def wiring(project):
     """The first wiring's yes also turns the offers on, unless the owner has set them: what the question says, the
-    line in the list of changes, the switch, and what is said when it is done."""
-    if "transcripts" in (project.cfg.get("suggest") or {}):
+    line in the list of changes, the switch, and what is said when it is done. In the Claude Code plugin they stay off
+    until the owner sets them."""
+    if installed.as_plugin() or "transcripts" in (project.cfg.get("suggest") or {}):
         return None
     return dict(also="skill offers from repeated work (Claude Code's transcripts, read locally; memcrumbs.toml "
                      "[suggest] transcripts)",

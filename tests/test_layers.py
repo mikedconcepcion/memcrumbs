@@ -18,7 +18,7 @@ LAYERS = (
     ("the project: its settings, its people, the agent's settings", "project own identity repo_signals claude_settings"),
     ("the index", "git_times freshness facts cites rank engine store cuttle cuttle.program cuttle.files cuttle.host cuttle.rows "
      "cuttle.store engines indexer index sources"),
-    ("the install", "update_install wire update"),
+    ("the install", "installed update_install wire update"),
     ("the wiki: look up, record, review, check", "review plugin_trust plugins answer cmd_read bench bench_watch lint_shared lint plan curate "
      "cmd_write header packs.*"),
     ("setting up and looking after", "cmd_setup doctor setup_repo share"),

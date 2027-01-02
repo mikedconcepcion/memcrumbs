@@ -1,8 +1,9 @@
 """memcrumbs command line: resolve the project, open the index, run one command through `Out`."""
 import argparse
 import sys
+from pathlib import Path
 
-from memcrumbs import __version__, project as proj
+from memcrumbs import __version__, installed, project as proj
 from memcrumbs.util import utf8_stdout
 
 LOOKUPS = ("find", "page", "about", "sym")               # the commands with `index`
@@ -114,6 +115,11 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     hook = "status" in argv and "--hook" in argv
     try:
+        if argv == ["status", "--hook"] and installed.as_plugin():      # the plugin's own hook: it runs everywhere
+            said = installed.instead_of_header(Path.cwd())
+            if said is not None:
+                print(said, end="\n" if said else "")
+                return
         code = _main(argv)
     except SystemExit as e:
         if hook and e.code not in (0, None):          # a SessionStart hook never fails the session

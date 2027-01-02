@@ -8,6 +8,8 @@ Targets:
           approval
   agents  AGENTS.md generated block (agents without hooks are told to run `memcrumbs status` first)
 
+Inside the Claude Code plugin, the plugin brings the hook and the skills: wire writes the block and the rules only.
+
 Every edit is textual and reversible: wire, then wire --remove, gives back each file byte for byte. A file wire
 created and that holds nothing else afterwards (CLAUDE.md with only the block, settings.json `{}`) is deleted.
 If an inserted span was edited by hand, --remove refuses rather than guess."""
@@ -15,7 +17,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from memcrumbs import __version__, claude_settings as cs, markdown, writeset
+from memcrumbs import __version__, claude_settings as cs, installed, markdown, writeset
 from memcrumbs.jsonedit import JsonEditError, check_object
 from memcrumbs.util import posix, read_doc
 
@@ -105,7 +107,7 @@ def _settings(project, path, remove, allow, inserted_allow, inserted_ask=None):
                 raise SystemExit("memcrumbs: %s was edited around the memcrumbs hook; remove it by hand" % posix(path))
             new, what = out, what + ["remove SessionStart hook"]
     else:
-        if not cs.has_hook(data):
+        if not cs.has_hook(data) and not installed.as_plugin():
             new, what = cs.insert(new, ("hooks", "SessionStart"), cs.hook_text(project)), ["add SessionStart hook `%s`"
                                                                                        % cs.hook_command(project)]
         missing = cs.missing_allow(data, project)
@@ -167,7 +169,7 @@ def plan(project, repo, targets=("claude",), remove=False, user_skill=False, all
             key = posix(sp.resolve())
             changes.append(_settings(project, sp, remove, allow, inserted.get(key), asked.get(key)))
             base = Path.home() / ".claude" if user_skill else repo / ".claude"
-            for name, tpl in SKILLS:
+            for name, tpl in SKILLS if remove or not installed.as_plugin() else ():
                 changes.append(_skill(base / "skills" / name / "SKILL.md", remove, tpl))
     return [c for c in changes if c]
 

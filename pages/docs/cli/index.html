@@ -53,7 +53,7 @@
    "description": "Each memcrumbs command with its options: looking things up, writing them down, deciding as the owner, setting up and looking after.",
    "url": "https://mikedconcepcion.github.io/memcrumbs/docs/cli/",
    "mainEntityOfPage": "https://mikedconcepcion.github.io/memcrumbs/docs/cli/",
-   "dateModified": "2026-12-31",
+   "dateModified": "2027-01-02",
    "inLanguage": "en",
    "author": {
     "@id": "https://mikedconcepcion.github.io/memcrumbs/#authors"
@@ -88,7 +88,9 @@
 <p>Start with five: <a href="#find"><code>find</code></a>, <a href="#page"><code>page</code></a>, <a href="#about"><code>about</code></a>, <a href="#log"><code>log</code></a> and <a href="#review"><code>review</code></a>. The rest is
 here for the day you need it.</p>
 <p><code>memcrumbs</code> also answers to <code>memcrumb</code>. It works out which project you mean from the folder you are in, and if you have a
-single project it takes that one. Otherwise name it with <code>-p NAME</code> or in <code>$MEMCRUMBS_PROJECT</code>.</p>
+single project it takes that one. Otherwise name it with <code>-p NAME</code> or in <code>$MEMCRUMBS_PROJECT</code>. In the
+<a href="../../docs/setup/#the-plugin-or-the-package">Claude Code plugin</a> Claude has the same commands, and where one differs it says so
+below.</p>
 <p>Two options go with every command. <code>--json</code> prints one JSON object in place of text, and <code>--full</code> takes the limit off the
 output. That limit is about 600 tokens for <code>find</code> and 2,000 for the others, counted as four characters to a token, and an
 answer that was cut ends with the command that shows the rest.</p>
@@ -437,6 +439,8 @@ time and it repairs and upgrades what is there, or says that nothing changed.</p
 more than 20,000 files; name those with <code>--repo</code>. <code>init NAME</code> there makes a wiki without code.</p>
 <p><code>--remove</code> takes everything out of your repositories again, byte for byte, and keeps the wiki. <code>--delete-wiki</code> deletes that
 too, after asking.</p>
+<p>In the Claude Code plugin step 3 writes no hook and no skills, because the plugin brings them, and leaves the skill offers
+off.</p>
 <h3 id="wire">wire</h3>
 <p><code>wire [--repo P] [--target claude,agents] [--apply] [--remove] [--user-skill] [--allow]</code></p>
 <p>What <code>init</code> does to connect an agent, by hand. It shows the changes, and makes them with <code>--apply</code>.</p>
@@ -521,6 +525,8 @@ project again and refreshes what <code>wire</code> added. <code>--check</code> o
 <p>After pip has run, a new process checks that memcrumbs starts, and if pip broke it, the version you had is put back.
 After an upgrade by hand, run <code>update</code> once to finish it. No other command uses the network, unless you turn on
 <code>notify</code> under <code>[update]</code> in the <a href="../../docs/config/">settings</a>, which asks PyPI once a day whether there is a newer release.</p>
+<p>The Claude Code plugin never goes online. Claude Code updates it (<code>claude plugin update memcrumbs@memcrumbs</code>), and <code>update</code>
+then only indexes your projects again and refreshes what <code>wire</code> added.</p>
 <h3 id="bench">bench</h3>
 <p><code>bench [QUESTIONS.toml] [--min-recall3 X] [-k N]</code> · <code>bench --add "&lt;question&gt;" --expect &lt;page&gt; [--category C]</code> ·
 <code>bench --expect-add ID PAGE</code></p>
@@ -545,7 +551,8 @@ It holds the wiki's text, so pass it on as you would the wiki.</p>
 <code>schedule remove NAME</code> · <code>schedule run NAME</code></p>
 <p>Runs a skill at set times through your system's own scheduler (Task Scheduler on Windows, cron elsewhere). A skill with a
 script in its folder runs the script. Otherwise each run is a Claude Code session that spends tokens, which you accept with
-<code>--agent</code>. A skill that pushes, publishes or deploys is never scheduled. The session's opening text names a run that failed.</p>
+<code>--agent</code>. A skill that pushes, publishes or deploys is never scheduled. The session's opening text names a run that failed.
+This needs memcrumbs from pip, because the plugin's folder changes with every version.</p>
 <h3 id="reflect">reflect</h3>
 <p><code>reflect</code></p>
 <p>Counts across your projects how the work goes: commits, tests, releases, decisions, tokens. Off until <code>reference
@@ -563,7 +570,7 @@ may change in any version.</p>
 </main>
 </div>
 <footer>
-<p>memcrumbs 0.6.0, open source under Apache-2.0. Page of 2026-12-31.</p>
+<p>memcrumbs 0.7.0, open source under Apache-2.0. Page of 2027-01-02.</p>
 <p><a href="../../llms.txt">llms.txt</a> <a href="../../llms-full.txt">llms-full.txt</a>
 <a href="../../sitemap.xml">sitemap.xml</a> <a href="https://github.com/mikedconcepcion/memcrumbs">Source</a>
 <a href="https://pypi.org/project/memcrumbs/">PyPI</a></p>

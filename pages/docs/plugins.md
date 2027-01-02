@@ -1,5 +1,8 @@
 # Plugins and packs (API v1)
 
+This page is about plugins that you write for memcrumbs. To add memcrumbs to Claude Code, which is a plugin too, see
+[Setting up a project](https://mikedconcepcion.github.io/memcrumbs/docs/setup.md#in-two-commands-ask-the-owner).
+
 Core, packs and project plugins:
 
 | Layer | Where | Use it when |
